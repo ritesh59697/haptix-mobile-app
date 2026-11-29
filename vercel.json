@@ -10,10 +10,6 @@
   ],
   "rewrites": [
     {
-      "source": "/evm",
-      "destination": "/evm.html"
-    },
-    {
       "source": "/pending-tx",
       "destination": "https://haptix-relay.onrender.com/pending-tx"
     },
