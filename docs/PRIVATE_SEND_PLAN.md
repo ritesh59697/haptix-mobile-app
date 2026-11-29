@@ -139,6 +139,36 @@ To reproduce: put `HAPTIX_SPR_DEVNET_INDEXER_URL` and `HAPTIX_SPR_DEVNET_PROVER_
 - **Also found and fixed while building:** `modules/haptix-mwa` had never compiled against its pinned walletlib 2.0.8, so every Android build failed in `:haptix-mwa:compileDebugKotlin`. It is fixed on this branch (`ba3a9c2`); `main` still has the bug until this branch or a cherry-pick lands.
 - **Keep this branch off `main` until the go/no-go**, so the alpha SDK stays out of shipped builds.
 
+### 3.3 Fallback 1, hidden WebView: GO on the phone (2026-11-29)
+
+**The SDK runs inside Haptix on Android when it runs in a hidden WebView instead of Hermes.** Same probe code, same phone, 20/20 on devnet.
+
+- **How:** `tools/spr-webview/` bundles `runSprProbe` and the SDK into one HTML page (esbuild, about 6.9 MB, generated on `npm install` and gitignored). The probe screen's **Hidden WebView** mode loads it in a 1×1 transparent `react-native-webview` with base URL `https://spr-probe.haptix.invalid/`. That base URL gives the page a secure context, which `crypto.subtle` requires. Config, including the devnet funder key, is injected at runtime and results come back over `postMessage`. No new native build was needed, because `react-native-webview` was already in the app.
+- **Phone:** Android 15 (V2321), Android System WebView Chrome 158, page origin `https://spr-probe.haptix.invalid`, `isSecureContext=true`.
+- **All capabilities Hermes lacked are present:** `WebAssembly`, `crypto.subtle` with X25519, and a full `URL`.
+- **Timings on the phone:**
+
+| Step                                  | Time       | Tx size   |
+| ------------------------------------- | ---------- | --------- |
+| SDK import                            | 75 ms      | -         |
+| `initializePoseidon()`                | 40 ms      | -         |
+| Key derivation (two owners)           | 164 ms     | -         |
+| `attestProver()`                      | ~2.0 s     | -         |
+| Register                              | ~1.9-2.2 s | 317 bytes |
+| Deposit                               | ~3.2 s     | 362 bytes |
+| Private transfer (incl. remote proof) | ~4.9 s     | 900 bytes |
+| Withdraw (incl. remote proof)         | ~2.1-2.8 s | 944 bytes |
+| Sync to discover inbound              | ~4.0 s     | -         |
+
+- **Cost:** about 0.005 devnet SOL per full run, with funds returned.
+- **Private transfer signature (devnet):** `2h5vvnQ2gMtGNLxtho2M5fCqYHioLLX87GDGYTeJAhmEAWbgqQFDb5A4wYYQxsY2V7N66dzpJg3ypZvf5ZoaTRWx`
+- **Also passed in desktop Chromium** (20/20), which shows the WebView path isn't specific to one phone.
+- **Decision:** Phase 1 runs the SDK in a WebView. Hermes keeps the UI and the passkey vault. Fallbacks 2 and 3 aren't needed.
+- **Open questions for Phase 1:**
+  - **Key location:** the private ed25519 key should stay in SecureStore on the React Native side, with only the signing request crossing the bridge. The bridge must never carry the raw seed.
+  - **Page size and load time:** the page is 6.9 MB. Trim it (drop the unused WASM variant) and measure a cold start on a low-end phone.
+  - **Where the page lives:** it's inlined in the JS bundle now. For release, ship it as an asset or a cached file instead.
+
 ---
 
 ## 4. Phase 1: private balance (no program change)
@@ -226,16 +256,16 @@ This is a much stronger message to Mert or @HeliusPrivacy than a general request
 
 ## 9. Order of work
 
-| #   | Step                                                           | Done when                                                |
-| --- | -------------------------------------------------------------- | -------------------------------------------------------- |
-| 1   | ~~Fix the `windowSpent` quorum check (section 5)~~ done        | single-passkey sends never hit `QuorumRequired`          |
-| 2   | ~~Node devnet spike (section 3.1)~~ done, 13/13                | register, deposit, transfer, withdraw all pass on devnet |
-| 3   | Hermes import test, then fallbacks (sections 3.2-3.3)          | go/no-go recorded                                        |
-| 4   | Private key storage and derivation (section 4.1)               | key in biometric SecureStore, no plaintext anywhere      |
-| 5   | Top up, send, withdraw, balance (section 4.2)                  | full loop from the app on devnet                         |
-| 6   | Ring display-check and recipient badge (section 4.3)           | mismatch or unregistered recipient blocks or warns       |
-| 7   | UI and copy (section 4.4)                                      | demo video recorded                                      |
-| 8   | Post the demo publicly, then ask Helius the section 7 question | —                                                        |
-| 9   | Phase 2 checks (section 6)                                     | decided with Helius's answer                             |
+| #   | Step                                                                     | Done when                                                |
+| --- | ------------------------------------------------------------------------ | -------------------------------------------------------- |
+| 1   | ~~Fix the `windowSpent` quorum check (section 5)~~ done                  | single-passkey sends never hit `QuorumRequired`          |
+| 2   | ~~Node devnet spike (section 3.1)~~ done, 13/13                          | register, deposit, transfer, withdraw all pass on devnet |
+| 3   | ~~Hermes import test, then fallbacks (sections 3.2-3.3)~~ GO via WebView | go/no-go recorded                                        |
+| 4   | Private key storage and derivation (section 4.1)                         | key in biometric SecureStore, no plaintext anywhere      |
+| 5   | Top up, send, withdraw, balance (section 4.2)                            | full loop from the app on devnet                         |
+| 6   | Ring display-check and recipient badge (section 4.3)                     | mismatch or unregistered recipient blocks or warns       |
+| 7   | UI and copy (section 4.4)                                                | demo video recorded                                      |
+| 8   | Post the demo publicly, then ask Helius the section 7 question           | —                                                        |
+| 9   | Phase 2 checks (section 6)                                               | decided with Helius's answer                             |
 
 Sources: [Helius Privacy docs](https://www.helius.dev/docs/privacy), [Introducing Solana Privacy Rings](https://www.helius.dev/blog/solana-privacy-rings), the `@heliuslabs/spr@0.9.0-alpha` package source, and on-chain account checks on 2026-11-22.
