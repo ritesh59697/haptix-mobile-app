@@ -123,13 +123,20 @@ To reproduce: put `HAPTIX_SPR_DEVNET_INDEXER_URL` and `HAPTIX_SPR_DEVNET_PROVER_
 
 **Next:** step 3.2, the Hermes import test. That's the real go/no-go, and it needs a dev build on a phone.
 
-### 3.2 Hermes probe: ready, not yet run on a phone (2026-11-27)
+### 3.2 Hermes probe (built 2026-11-27, run on a phone 2026-11-29): NO-GO on stock Hermes
 
 - **Where:** Settings → "Privacy Rings probe (dev)", visible only with `EXPO_PUBLIC_HAPTIX_DEV_MODE=true`. The screen runs `utils/spr-probe.ts`: a capability report, then import, `initializePoseidon()`, kit's WebCrypto signer (info only), key derivation, client + `attestProver()`, and the funded register → deposit → private transfer → return loop. Each step records pass/fail, time and the redacted error chain. "Copy report" puts the result on the clipboard.
 - **Independent of kit's WebCrypto:** the probe signs SDK transactions with noble ed25519, and attestation still runs if WASM fails, so one run on the phone gives a verdict on each piece separately.
 - **The probe itself is checked:** `npx -y tsx tools/spr-probe-node.ts` runs the same code under Node and passes 19/19 on devnet (about 0.005 SOL). A failure on the phone therefore comes from Hermes, not from the probe.
 - **Found while bundling:** `@lightprotocol/hasher.rs` uses `import.meta`, which Hermes can't parse, so the whole Android bundle failed to build. `babel.config.js` now turns on babel-preset-expo's `unstable_transformImportMeta`, and the bundle builds (16 MB Hermes bytecode).
-- **Expected result:** Hermes has no `WebAssembly` and no `crypto.subtle`, so `initializePoseidon()` and probably `attestProver()` will fail. The run is still needed to confirm this and to see exactly what fails, before choosing a fallback from section 3.3.
+- **Result (2026-11-29, Hermes 0.14.1, EAS development build on the user's Android phone): NO-GO, 4 passed, 3 failed.**
+  - **Passed:** all four imports (`@heliuslabs/spr` took about 4.5 s to evaluate).
+  - **Failed:** `initializePoseidon()` with `Property 'WebAssembly' doesn't exist`. This is the hard blocker: every shielded operation needs the hasher.
+  - **Failed (info only):** kit's WebCrypto signer, `No key generation implementation could be found`. The probe signs with noble, so this doesn't block anything.
+  - **Failed:** `new SprClient()`, reported as `CLIENT_INVALID_CONFIG {"field":"apiKey"}`. The label is misleading: the SDK tags any indexer-setup error with that field whenever an API key is passed (`client/client.js`). The underlying error wasn't printed (it showed as `[object Object]`). The likely cause is React Native's minimal `URL`: the SDK's transport (`services/transport.js`) assigns `url.search` and `url.pathname`, and React Native only implements getters for those. To confirm, print the error's `facts` on the next run, or retry with a WHATWG `URL` polyfill.
+  - **Missing globals, from the capability report:** `WebAssembly`, `crypto.subtle` and `AbortSignal.timeout`. The SDK needs `subtle` for prover attestation: its HPKE encryption goes through `@hpke/core`, which uses WebCrypto. The SDK doesn't call `AbortSignal.timeout` itself. Present: `crypto.getRandomValues`, `TextEncoder`/`TextDecoder`, `atob`, `structuredClone`, `fetch`, `WebSocket`, `URL` (partial), `BigInt`.
+- **What this means:** to run the SDK directly on Hermes it would need at least three polyfills stacked together: WASM, WebCrypto `subtle` and a WHATWG `URL`. Any one could break with the next alpha release. A hidden WebView provides all three natively (Android System WebView is Chromium), so it moves to first choice in section 3.3.
+- **Also found and fixed while building:** `modules/haptix-mwa` had never compiled against its pinned walletlib 2.0.8, so every Android build failed in `:haptix-mwa:compileDebugKotlin`. It is fixed on this branch (`ba3a9c2`); `main` still has the bug until this branch or a cherry-pick lands.
 - **Keep this branch off `main` until the go/no-go**, so the alpha SDK stays out of shipped builds.
 
 ---
