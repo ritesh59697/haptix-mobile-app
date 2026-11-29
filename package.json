@@ -20,7 +20,9 @@
     "web": "expo start --web",
     "guardian": "npx -y tsx tools/haptix-guardian.ts",
     "relay": "npx -y tsx tools/haptix-relay.ts",
-    "start:relay": "node tools/haptix-relay.js"
+    "start:relay": "node tools/haptix-relay.js",
+    "build:spr-webview": "node tools/spr-webview/build.mjs",
+    "postinstall": "node tools/spr-webview/build.mjs"
   },
   "displayName": "Haptix",
   "description": "Next-Gen Passkey Smart Wallet for Solana Mobile with hardware-enforced 2-of-2 multisig, on-chain spending limits, and session keys.",
@@ -101,6 +103,7 @@
   "devDependencies": {
     "@types/node": "^26.6.2",
     "@types/react": "~19.2.14",
+    "esbuild": "^0.25.12",
     "eslint": "^9.33.0",
     "eslint-config-expo": "~55.0.0",
     "prettier": "^3.7.4",

@@ -16,3 +16,4 @@ pnpm-workspace.yaml
 /public/**/*.html
 /pitch-deck.html
 /assets/portal/**/*.html
+/utils/spr-webview-html.generated.js

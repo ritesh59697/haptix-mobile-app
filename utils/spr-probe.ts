@@ -71,17 +71,28 @@ type KitTransaction = Parameters<typeof import('@solana/kit').getBase64EncodedWi
 /** The error and its cause chain, with any api-key in a URL redacted. */
 export function describeProbeError(err: unknown): string {
   const parts: string[] = []
-  let cur = err as { code?: unknown; message?: unknown; details?: unknown; cause?: unknown } | undefined
+  const json = (v: unknown) => JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? x.toString() : x))
+  let cur = err as
+    { code?: unknown; message?: unknown; details?: unknown; facts?: unknown; cause?: unknown } | undefined
   for (let depth = 0; cur && depth < 6; depth++) {
-    const head = typeof cur.code === 'string' ? cur.code : String(cur.message ?? cur)
-    const details = cur.details
-      ? ` ${JSON.stringify(cur.details, (_k, v) => (typeof v === 'bigint' ? v.toString() : v))}`
-      : ''
+    // An object with neither a code nor a message would print as [object Object]; show its fields.
+    const plain = typeof cur === 'object' && cur.code === undefined && cur.message === undefined
+    const head = typeof cur.code === 'string' ? cur.code : plain ? safeJson(json, cur) : String(cur.message ?? cur)
+    const extra = cur.details ?? cur.facts
+    const details = extra ? ` ${safeJson(json, extra)}` : ''
     const message = typeof cur.code === 'string' && typeof cur.message === 'string' ? ` (${cur.message})` : ''
     parts.push(`${head}${message}${details}`)
     cur = cur.cause as typeof cur
   }
   return redact(parts.join(' <- '))
+}
+
+function safeJson(json: (v: unknown) => string, value: unknown): string {
+  try {
+    return json(value) ?? String(value)
+  } catch {
+    return String(value)
+  }
 }
 
 function redact(text: string): string {
@@ -95,7 +106,9 @@ function describeRuntime(): string {
     return `Hermes ${props['OSS Release Version'] ?? props['Build'] ?? '(version unknown)'}`
   }
   const p = (globalThis as { process?: { versions?: { node?: string } } }).process
-  return p?.versions?.node ? `Node ${p.versions.node}` : 'unknown JS runtime'
+  if (p?.versions?.node) return `Node ${p.versions.node}`
+  const nav = (globalThis as { navigator?: { userAgent?: string } }).navigator
+  return nav?.userAgent ? `browser engine: ${nav.userAgent}` : 'unknown JS runtime'
 }
 
 /** What the SDK's dependencies reach for, so a failure can be read against what's missing. */
@@ -118,6 +131,9 @@ export function probeCapabilities(): Record<string, string> {
     fetch: typeof g.fetch,
     URL: typeof g.URL,
     BigInt: typeof g.BigInt,
+    // A WebView only exposes crypto.subtle in a secure context, so report where the page runs.
+    isSecureContext: String(g.isSecureContext),
+    origin: String((g.location as { origin?: string } | undefined)?.origin),
   }
 }
 
@@ -161,6 +177,17 @@ export async function runSprProbe(
       .map(([k, v]) => `${k}=${v}`)
       .join(', '),
   })
+
+  // Prover attestation encrypts with HPKE, whose X25519 KEM runs on WebCrypto X25519.
+  const subtle = (globalThis as { crypto?: { subtle?: SubtleCrypto } }).crypto?.subtle
+  if (subtle) {
+    await step('WebCrypto X25519 (prover attestation needs it)', async () => {
+      await subtle.generateKey({ name: 'X25519' }, false, ['deriveBits'])
+      return true
+    })
+  } else {
+    skip('WebCrypto X25519 (prover attestation needs it)', 'no crypto.subtle')
+  }
 
   // 1. Import. Metro bundles these, but evaluates them only here.
   const sdk = await step('import @heliuslabs/spr', () => import('@heliuslabs/spr'))
