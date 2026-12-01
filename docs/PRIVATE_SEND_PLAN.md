@@ -219,8 +219,8 @@ The home-screen card (`components/haptix/private-balance-card.tsx`) works on the
 - **Deposit:** 0.001 SOL moved into the private balance.
 - **Send privately to an unregistered address:** refused with a plain explanation (`WALLET_RECIPIENT_NOT_REGISTERED`).
 - **Move to vault:** withdrew to the vault PDA `AyCrp5…KdXC`. On-chain, the vault received exactly 1,000,000 lamports (tx `5M9nNAsv…`, no error), and the pocket paid a 10,000-lamport fee. **So a PDA can receive a Ring withdrawal.**
-- **Known gap:** the home screen's vault balance doesn't refresh after Move to vault.
-- **Still to do:** a private send to a registered recipient from the card, top-up straight from the vault, and activity rows.
+- **Vault top-up (`0d4c7d2`) works on the phone:** the passkey-approved vault send goes to the pocket, then an automatic private deposit follows. Move to vault now refreshes the vault balance.
+- **Still to do:** a private send to a registered recipient from the card, and activity rows.
 
 ### 4.2 Flows
 
