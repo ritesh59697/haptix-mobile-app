@@ -49,7 +49,8 @@ interface PrivatePocketApi {
   pocketAddress: string | null
   /** Private balance in lamports, as last synced. */
   balance: bigint | null
-  start(): Promise<void>
+  /** Opens the pocket and returns its address. */
+  start(): Promise<string>
   sync(): Promise<bigint>
   register(): Promise<void>
   deposit(lamports: bigint): Promise<string>
@@ -155,6 +156,7 @@ export function PrivatePocketProvider({ vault, children }: { vault: string; chil
       })
       setBalance(BigInt((await expectOk('sync')).balance))
       setStatus('ready')
+      return owner
     } catch (e) {
       setError(String((e as Error).message ?? e))
       setStatus('error')

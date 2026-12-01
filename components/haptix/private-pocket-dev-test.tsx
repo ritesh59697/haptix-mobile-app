@@ -58,13 +58,14 @@ function PocketTestCard() {
     try {
       const cfg = readPrivatePocketConfig()
       log(`feature flag EXPO_PUBLIC_HAPTIX_PRIVATE_SEND=${cfg.enabled}, cap=${cfg.capLamports ?? 'unset'} lamports`)
-      await step('start: key, biometrics, WebView, init', () => pocket.start())
+      // Use the returned address: `pocket` in this closure is the state from before start().
+      const pocketAddress = await step('start: key, biometrics, WebView, init', () => pocket.start())
       const conn = new Connection(AppConfig.devnetRpcUrl, 'confirmed')
       const funder = await getFundedDevnetPayer()
       const funderBalance = BigInt(await conn.getBalance(funder.publicKey))
       // A small slice of the dev funder, kept under the cap with room for fees.
       const budget = funderBalance / 1000n
-      const pocketKey = new PublicKey(pocket.pocketAddress!)
+      const pocketKey = new PublicKey(pocketAddress)
       await step(
         'fund the pocket from the dev funder',
         async () => {
@@ -99,7 +100,8 @@ function PocketTestCard() {
         (sig) => sig.slice(0, 12) + '…',
       )
       log(`GO — total ${Date.now() - t0} ms`)
-    } catch {
+    } catch (e) {
+      log(`error: ${String((e as Error)?.message ?? e)}`)
       log('NO-GO')
     } finally {
       setRunning(false)
