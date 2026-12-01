@@ -12,7 +12,7 @@
  * - Move to vault: withdraws the whole private balance back to this wallet's vault.
  * - Export key: the only backup for this key today.
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Connection, PublicKey } from '@solana/web3.js'
@@ -24,19 +24,28 @@ import { setString } from '@/utils/clipboard'
 import { formatLamports, parseSolToLamports } from '@/utils/sol-amount'
 import { PrivatePocketProvider, readPrivatePocketConfig, usePrivatePocket } from './private-pocket-provider'
 
-export function PrivateBalanceCard() {
+interface CardProps {
+  /** Opens the vault send sheet pre-filled to the pocket (passkeys approve it as usual). */
+  onTopUp: (pocketAddress: string, amountSol: string) => void
+  /** Set by the wallet screen once a vault transfer to the pocket was broadcast. */
+  topUp: { signature: string; lamports: bigint } | null
+  /** Re-reads the vault balance after SOL moves back into it. */
+  onVaultChanged: () => void
+}
+
+export function PrivateBalanceCard(props: CardProps) {
   const { activeWallet } = useAuth()
   if (!readPrivatePocketConfig().enabled || !activeWallet?.address) return null
   return (
     <PrivatePocketProvider vault={activeWallet.address}>
-      <Card vault={activeWallet.address} />
+      <Card vault={activeWallet.address} {...props} />
     </PrivatePocketProvider>
   )
 }
 
-type Mode = 'none' | 'deposit' | 'send'
+type Mode = 'none' | 'topup' | 'deposit' | 'send'
 
-function Card({ vault }: { vault: string }) {
+function Card({ vault, onTopUp, topUp, onVaultChanged }: CardProps & { vault: string }) {
   const pocket = usePrivatePocket()
   const router = useRouter()
   const { theme } = useAppTheme()
@@ -66,6 +75,28 @@ function Card({ vault }: { vault: string }) {
     if (pocket.status === 'ready') void refreshPublic().catch(() => {})
   }, [pocket.status, pocket.balance, refreshPublic])
 
+  // A vault top-up landed in the pocket's public account: move it into the private balance,
+  // keeping the fee reserve, which is read fresh from the network here.
+  const handledTopUp = useRef<string | null>(null)
+  useEffect(() => {
+    if (!topUp || handledTopUp.current === topUp.signature || pocket.status !== 'ready' || !pocket.pocketAddress) return
+    handledTopUp.current = topUp.signature
+    void act(async () => {
+      const conn = new Connection(AppConfig.devnetRpcUrl, 'confirmed')
+      const [bal, rent] = await Promise.all([
+        conn.getBalance(new PublicKey(pocket.pocketAddress!), 'confirmed'),
+        conn.getMinimumBalanceForRentExemption(0),
+      ])
+      const available = BigInt(bal) - 2n * BigInt(rent)
+      const lamports = topUp.lamports < available ? topUp.lamports : available
+      if (lamports <= 0n)
+        throw new Error('The top-up has not reached the pocket yet. Use Deposit pocket SOL in a moment.')
+      await pocket.register()
+      return pocket.deposit(lamports)
+    }, 'Topped up from vault')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [topUp, pocket.status, pocket.pocketAddress])
+
   const act = async (fn: () => Promise<string | void>, done: string) => {
     setLocalError(null)
     setNotice(null)
@@ -92,6 +123,14 @@ function Card({ vault }: { vault: string }) {
   const submit = () => {
     const lamports = parseSolToLamports(amount)
     if (!lamports || lamports <= 0n) return setLocalError('Enter an amount in SOL.')
+    if (mode === 'topup') {
+      const cap = readPrivatePocketConfig().capLamports
+      if (cap !== null && (pocket.balance ?? 0n) + lamports > cap) {
+        return setLocalError(`That would take the private balance over its ${formatLamports(cap)} SOL cap.`)
+      }
+      setMode('none')
+      return onTopUp(pocket.pocketAddress!, amount.trim())
+    }
     if (mode === 'deposit') {
       if (lamports > depositMax) return setLocalError(`You can deposit up to ${formatLamports(depositMax)} SOL.`)
       return act(async () => {
@@ -150,13 +189,17 @@ function Card({ vault }: { vault: string }) {
           <View style={styles.actions}>
             {(
               [
-                ['Deposit', () => setMode(mode === 'deposit' ? 'none' : 'deposit')],
+                ['Top up', () => setMode(mode === 'topup' ? 'none' : 'topup')],
                 ['Send privately', () => setMode(mode === 'send' ? 'none' : 'send')],
                 [
                   'Move to vault',
                   () =>
                     pocket.balance && pocket.balance > 0n
-                      ? act(() => pocket.withdraw(vault, pocket.balance!), 'Moved to vault')
+                      ? act(async () => {
+                          const sig = await pocket.withdraw(vault, pocket.balance!)
+                          onVaultChanged()
+                          return sig
+                        }, 'Moved to vault')
                       : setLocalError('The private balance is empty.'),
                 ],
               ] as const
@@ -175,6 +218,12 @@ function Card({ vault }: { vault: string }) {
 
           {mode !== 'none' && (
             <View style={styles.form}>
+              {mode === 'topup' && (
+                <Text style={[styles.sub, { color: theme.textMuted }]}>
+                  From your vault, approved with your passkeys like any send. Once it arrives, it moves into the private
+                  balance.
+                </Text>
+              )}
               {mode === 'deposit' && (
                 <Text style={[styles.sub, { color: theme.textMuted }]}>
                   Up to {formatLamports(depositMax)} SOL from the pocket wallet. Registers the pocket the first time.
@@ -209,7 +258,11 @@ function Card({ vault }: { vault: string }) {
                   <ActivityIndicator color={theme.accentForeground} />
                 ) : (
                   <Text style={[styles.primaryText, { color: theme.accentForeground }]}>
-                    {mode === 'deposit' ? 'Deposit privately' : 'Send privately'}
+                    {mode === 'topup'
+                      ? 'Continue to approve'
+                      : mode === 'deposit'
+                        ? 'Deposit privately'
+                        : 'Send privately'}
                   </Text>
                 )}
               </TouchableOpacity>
@@ -224,7 +277,13 @@ function Card({ vault }: { vault: string }) {
               }
               accessibilityRole="button"
             >
-              <Text style={[styles.link, { color: theme.accent }]}>Add funds (copy pocket address)</Text>
+              <Text style={[styles.link, { color: theme.accent }]}>Copy pocket address</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setMode(mode === 'deposit' ? 'none' : 'deposit')}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.link, { color: theme.accent }]}>Deposit pocket SOL</Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => router.push('/(tabs)/settings/private-key-export')}

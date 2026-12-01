@@ -109,6 +109,7 @@ import { HaptixFloatingDock, DockTabId } from './haptix-floating-dock'
 import { HaptixPolicySheet, PolicyLinkButton, PolicyTopic } from './haptix-policy-sheet'
 import { HaptixAccountSwitcherSheet } from './haptix-account-switcher-sheet'
 import { PrivateBalanceCard } from './private-balance-card'
+import { parseSolToLamports } from '@/utils/sol-amount'
 import { HaptixSendSheet } from './haptix-send-sheet'
 import { HaptixTokenDetailSheet } from './haptix-token-detail-sheet'
 import { HaptixSwapSheet } from './haptix-swap-sheet'
@@ -1914,7 +1915,7 @@ export function HaptixWalletScreen() {
       </View>
 
       {/* PRIVATE BALANCE (only when EXPO_PUBLIC_HAPTIX_PRIVATE_SEND is on) */}
-      <PrivateBalanceCard />
+      <PrivateBalanceCard onTopUp={handleTopUpPocket} topUp={pocketTopUp} onVaultChanged={fetchRealBalance} />
 
       {/* SECTION DIVIDER */}
       <View style={styles.homeSectionDivider} />
@@ -2586,7 +2587,15 @@ export function HaptixWalletScreen() {
   const statusBarHeight = RNStatusBar.currentHeight ?? insets.top ?? 0
   const headerPaddingTop = Math.max(insets.top, statusBarHeight) + (Platform.OS === 'android' ? 12 : 6)
 
-  const handleCloseSendSheet = useCallback(() => setShowSendModal(false), [])
+  // Private pocket top-up: the vault sends to the pocket through the normal send sheet
+  // (passkeys, quorum, WYSIWYS), then the card deposits what arrived into the private balance.
+  const [sendPrefill, setSendPrefill] = useState<{ recipient: string; amountSol: string } | null>(null)
+  const [pocketTopUp, setPocketTopUp] = useState<{ signature: string; lamports: bigint } | null>(null)
+
+  const handleCloseSendSheet = useCallback(() => {
+    setShowSendModal(false)
+    setSendPrefill(null)
+  }, [])
 
   // The sheet reports a broadcast transfer back here rather than owning the result: the
   // balance and the activity list both outlive it, and the row has to appear in Activity
@@ -2595,9 +2604,18 @@ export function HaptixWalletScreen() {
     async (record: TransactionRecord) => {
       await fetchRealBalance()
       setTransactions((prev) => [record, ...prev])
+      if (sendPrefill && record.recipientOrSender === sendPrefill.recipient && record.tokenSymbol === 'SOL') {
+        const lamports = parseSolToLamports(record.amount.toFixed(9))
+        if (lamports) setPocketTopUp({ signature: record.signature, lamports })
+      }
     },
-    [fetchRealBalance],
+    [fetchRealBalance, sendPrefill],
   )
+
+  const handleTopUpPocket = useCallback((pocketAddress: string, amountSol: string) => {
+    setSendPrefill({ recipient: pocketAddress, amountSol })
+    setShowSendModal(true)
+  }, [])
 
   return (
     <View style={[styles.container, styles.container]}>
@@ -2746,6 +2764,7 @@ export function HaptixWalletScreen() {
         solPriceUsd={solPriceUsd}
         transactions={transactions}
         onTransferSent={handleTransferSent}
+        prefill={sendPrefill}
       />
 
       {/* ==================================================================== */}
