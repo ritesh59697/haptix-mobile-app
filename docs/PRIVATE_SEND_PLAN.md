@@ -211,6 +211,17 @@ The dev "Run pocket test" (`components/haptix/private-pocket-dev-test.tsx`) pass
   - **Top-up from the vault:** a vault `execute_transfer` to the pocket, then a deposit.
   - **Activity rows** for private transactions.
 
+### 4.1.3 Private balance card on the phone (2026-12-02)
+
+The home-screen card (`components/haptix/private-balance-card.tsx`) works on the phone, with the export screen alongside it:
+
+- **Unlock (fingerprint):** works.
+- **Deposit:** 0.001 SOL moved into the private balance.
+- **Send privately to an unregistered address:** refused with a plain explanation (`WALLET_RECIPIENT_NOT_REGISTERED`).
+- **Move to vault:** withdrew to the vault PDA `AyCrp5…KdXC`. On-chain, the vault received exactly 1,000,000 lamports (tx `5M9nNAsv…`, no error), and the pocket paid a 10,000-lamport fee. **So a PDA can receive a Ring withdrawal.**
+- **Known gap:** the home screen's vault balance doesn't refresh after Move to vault.
+- **Still to do:** a private send to a registered recipient from the card, top-up straight from the vault, and activity rows.
+
 ### 4.2 Flows
 
 | Flow                  | How it works                                                                                                                                                   | Signs with                                  |
