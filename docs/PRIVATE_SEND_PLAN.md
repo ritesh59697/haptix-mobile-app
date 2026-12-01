@@ -268,16 +268,16 @@ This is a much stronger message to Mert or @HeliusPrivacy than a general request
 
 ## 9. Order of work
 
-| #   | Step                                                                     | Done when                                                |
-| --- | ------------------------------------------------------------------------ | -------------------------------------------------------- |
-| 1   | ~~Fix the `windowSpent` quorum check (section 5)~~ done                  | single-passkey sends never hit `QuorumRequired`          |
-| 2   | ~~Node devnet spike (section 3.1)~~ done, 13/13                          | register, deposit, transfer, withdraw all pass on devnet |
-| 3   | ~~Hermes import test, then fallbacks (sections 3.2-3.3)~~ GO via WebView | go/no-go recorded                                        |
-| 4   | Private key storage and derivation (section 4.1)                         | key in biometric SecureStore, no plaintext anywhere      |
-| 5   | Top up, send, withdraw, balance (section 4.2)                            | full loop from the app on devnet                         |
-| 6   | Ring display-check and recipient badge (section 4.3)                     | mismatch or unregistered recipient blocks or warns       |
-| 7   | UI and copy (section 4.4)                                                | demo video recorded                                      |
-| 8   | Post the demo publicly, then ask Helius the section 7 question           | —                                                        |
-| 9   | Phase 2 checks (section 6)                                               | decided with Helius's answer                             |
+| #   | Step                                                                                                                       | Done when                                                   |
+| --- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| 1   | ~~Fix the `windowSpent` quorum check (section 5)~~ done                                                                    | single-passkey sends never hit `QuorumRequired`             |
+| 2   | ~~Node devnet spike (section 3.1)~~ done, 13/13                                                                            | register, deposit, transfer, withdraw all pass on devnet    |
+| 3   | ~~Hermes import test, then fallbacks (sections 3.2-3.3)~~ GO via WebView                                                   | go/no-go recorded                                           |
+| 4   | ~~Private key storage and derivation (section 4.1)~~ done: key store `bc1b644`, WebView bridge `2042b21` (9/9 in Chromium) | key in SecureStore behind biometrics, no plaintext anywhere |
+| 5   | Top up, send, withdraw, balance (section 4.2)                                                                              | full loop from the app on devnet                            |
+| 6   | Ring display-check and recipient badge (section 4.3)                                                                       | mismatch or unregistered recipient blocks or warns          |
+| 7   | UI and copy (section 4.4)                                                                                                  | demo video recorded                                         |
+| 8   | Post the demo publicly, then ask Helius the section 7 question                                                             | —                                                           |
+| 9   | Phase 2 checks (section 6)                                                                                                 | decided with Helius's answer                                |
 
 Sources: [Helius Privacy docs](https://www.helius.dev/docs/privacy), [Introducing Solana Privacy Rings](https://www.helius.dev/blog/solana-privacy-rings), the `@heliuslabs/spr@0.9.0-alpha` package source, and on-chain account checks on 2026-11-22.
