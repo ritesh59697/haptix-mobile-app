@@ -180,6 +180,18 @@ To reproduce: put `HAPTIX_SPR_DEVNET_INDEXER_URL` and `HAPTIX_SPR_DEVNET_PROVER_
 - **Follow the guardian-key pattern in `utils/haptix-auto-guardian.ts`** (fixed in `144adc6`, section 8): SecureStore only, no AsyncStorage fallback, saving throws instead of degrading, and revealing the secret is gated by biometrics. The store is built with injectable backends, so the same shape can be tested without a device.
 - Backup and recovery: the guardian flow can't recover this key. Phase 1 needs at least an explicit "export private key" screen and a warning. Proper recovery is part of Phase 2.
 
+### 4.1.1 Key split between the app and the WebView (checked on devnet, 2026-12-01)
+
+`tools/spr-checks/split-keys-check.mts` passes 5/5 on devnet:
+
+- **Same address:** `LocalKeys.fromDerivationSeed({ solanaPublicKey, derivationSeed })` gives the same shielded address as `ShieldedKeypair.fromKeypair`, and it decrypts the balance. The seed is the owner's ed25519 signature over `ed25519DerivationMessage(publicKey)`, an off-chain-message envelope with `TSPP/derive/v1`. So **the WebView gets only the derivation seed, and the app keeps the ed25519 key** in SecureStore.
+- **The seed alone can't spend:** transfers and withdrawals built with a different fee payer still list the owner as a required signer. A leaked derivation seed exposes balances and history, but it can't move funds.
+- **What the app can check before it signs.** The app can't run the SDK, but it can decode the transaction. Every Ring transaction is v1, with no lookup tables. Its programs are only the registry (`regy3WA…`) and the ring (`ring1Ga…`), read from the SDK's `addresses` export, which imports fine under Hermes. Its required signers are the pocket key, plus the fee payer if that's a different account.
+- **What the app can't check:** the private transfer's recipient and amount don't appear in the transaction. The app can't confirm them before signing, so it trusts the page's bundled SDK for both. **The private-balance cap is what bounds the loss**, which is one more reason to keep it. Plan 4.3's "amount matches the confirm screen" holds only for deposit and withdrawal amounts the app chose itself.
+- **The signer gets two entry points:**
+  - `deriveSeed()` signs only the derivation message, which the app builds itself.
+  - `signTransaction(bytes)` refuses any derivation-shaped message, anything that isn't a v1 transaction for the allowed programs, and any transaction that needs a signer other than the pocket key.
+
 ### 4.2 Flows
 
 | Flow                  | How it works                                                                                                                                                   | Signs with                                  |
