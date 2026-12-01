@@ -39,7 +39,9 @@ async function main() {
   const allowed = [SHIELDED_POOL_PROGRAM_ID, USER_REGISTRY_PROGRAM_ID] as string[]
 
   const frame = document.getElementById('page') as HTMLIFrameElement
-  await new Promise<void>((resolve) => (frame.complete ? resolve() : frame.addEventListener('load', () => resolve())))
+  await new Promise<void>((resolve) =>
+    frame.contentDocument?.readyState === 'complete' ? resolve() : frame.addEventListener('load', () => resolve()),
+  )
   const page = frame.contentWindow as unknown as {
     ReactNativeWebView?: { postMessage: (d: string) => void }
     __haptixWallet: { call: (r: unknown) => void; signed: (r: unknown) => void }
