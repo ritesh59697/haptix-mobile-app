@@ -105,6 +105,12 @@ function Card({ vault }: { vault: string }) {
       } catch {
         return setLocalError('Enter a valid Solana address.')
       }
+      if (recipient.trim() === vault) {
+        return setLocalError("That's this wallet's own vault. Use Move to vault to bring the private balance back.")
+      }
+      if (pocket.balance !== null && lamports > pocket.balance) {
+        return setLocalError(`The private balance is ${formatLamports(pocket.balance)} SOL.`)
+      }
       return act(() => pocket.transfer(recipient.trim(), lamports), 'Sent privately')
     }
   }
