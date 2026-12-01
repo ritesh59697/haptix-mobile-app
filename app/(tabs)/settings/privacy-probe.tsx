@@ -25,6 +25,7 @@ import * as Haptics from 'expo-haptics'
 import { WebView, WebViewMessageEvent } from 'react-native-webview'
 
 import { AppConfig } from '@/constants/app-config'
+import { PrivatePocketDevTest } from '@/components/haptix/private-pocket-dev-test'
 import { useAppTheme } from '@/components/theme/theme-context'
 import { getFundedDevnetPayer } from '@/utils/haptix-funder'
 import { setString } from '@/utils/clipboard'
@@ -320,6 +321,7 @@ export default function PrivacyProbeScreen() {
             })}
           </View>
         )}
+        <PrivatePocketDevTest />
       </ScrollView>
 
       {webHtml && (
