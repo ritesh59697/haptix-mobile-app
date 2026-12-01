@@ -108,6 +108,7 @@ import {
 import { HaptixFloatingDock, DockTabId } from './haptix-floating-dock'
 import { HaptixPolicySheet, PolicyLinkButton, PolicyTopic } from './haptix-policy-sheet'
 import { HaptixAccountSwitcherSheet } from './haptix-account-switcher-sheet'
+import { PrivateBalanceCard } from './private-balance-card'
 import { HaptixSendSheet } from './haptix-send-sheet'
 import { HaptixTokenDetailSheet } from './haptix-token-detail-sheet'
 import { HaptixSwapSheet } from './haptix-swap-sheet'
@@ -1911,6 +1912,9 @@ export function HaptixWalletScreen() {
           </View>
         </TouchableOpacity>
       </View>
+
+      {/* PRIVATE BALANCE (only when EXPO_PUBLIC_HAPTIX_PRIVATE_SEND is on) */}
+      <PrivateBalanceCard />
 
       {/* SECTION DIVIDER */}
       <View style={styles.homeSectionDivider} />
