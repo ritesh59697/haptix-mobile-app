@@ -192,6 +192,25 @@ To reproduce: put `HAPTIX_SPR_DEVNET_INDEXER_URL` and `HAPTIX_SPR_DEVNET_PROVER_
   - `deriveSeed()` signs only the derivation message, which the app builds itself.
   - `signTransaction(bytes)` refuses any derivation-shaped message, anything that isn't a v1 transaction for the allowed programs, and any transaction that needs a signer other than the pocket key.
 
+### 4.1.2 App-side pocket: GO on the phone (2026-12-02)
+
+The dev "Run pocket test" (`components/haptix/private-pocket-dev-test.tsx`) passed on the same Android phone in 36 s. It used the real `PrivatePocketProvider`: the pocket key in SecureStore, fingerprint prompts, the pre-sign policy running under Hermes, and the WebView holding only the derivation seed.
+
+| Step                                                    | Time   |
+| ------------------------------------------------------- | ------ |
+| Start: key, fingerprint, WebView, init                  | 8.0 s  |
+| Fund the pocket from the dev funder                     | 2.8 s  |
+| Register, signed in the app                             | 4.4 s  |
+| Deposit, cap enforced, signed in the app                | 8.3 s  |
+| Sync                                                    | 1.3 s  |
+| Withdraw to the funder, remote proof, signed in the app | 10.8 s |
+
+- **Pocket:** `71ED1WvEuu8BQcAhpHALWP7QNzJUsXmNhfmHEXnghgwm`. The deposit and withdraw times include the time spent approving the fingerprint prompts.
+- **Still missing for Phase 1:**
+  - **Screens:** the Private balance card, the private send screen, the registered badge, and the export-key screen with a warning. Export must exist before the top-up flow ships.
+  - **Top-up from the vault:** a vault `execute_transfer` to the pocket, then a deposit.
+  - **Activity rows** for private transactions.
+
 ### 4.2 Flows
 
 | Flow                  | How it works                                                                                                                                                   | Signs with                                  |
