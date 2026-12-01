@@ -120,6 +120,15 @@ async function main() {
     wd.ok && wd.value.balance === '0',
     wd.error ?? `balance ${wd.value?.balance}`,
   )
+  const hist = await call('history')
+  const kinds = (hist.value?.rows ?? []).map((r: { kind: string; direction: string }) => `${r.kind}/${r.direction}`)
+  log(
+    'history lists the deposit and the withdrawal',
+    hist.ok &&
+      kinds.some((k: string) => k.startsWith('deposit')) &&
+      kinds.some((k: string) => k.startsWith('publicWithdrawal')),
+    hist.error ?? kinds.join(', '),
+  )
   log('every transaction went through the app signer', signCount >= 3, `${signCount} signing requests`)
 
   const rent = BigInt(await conn.getMinimumBalanceForRentExemption(0))

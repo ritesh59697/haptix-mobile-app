@@ -22,7 +22,40 @@ import { useAuth } from '@/components/auth/auth-provider'
 import { useAppTheme } from '@/components/theme/theme-context'
 import { setString } from '@/utils/clipboard'
 import { formatLamports, parseSolToLamports } from '@/utils/sol-amount'
-import { PrivatePocketProvider, readPrivatePocketConfig, usePrivatePocket } from './private-pocket-provider'
+import {
+  PrivateActivityRow,
+  PrivatePocketProvider,
+  readPrivatePocketConfig,
+  usePrivatePocket,
+} from './private-pocket-provider'
+
+/** How many private rows the card shows; the card is a summary, not the full history. */
+const PRIVATE_ACTIVITY_ROWS = 5
+
+const KIND_LABELS: Record<string, string> = {
+  deposit: 'Deposited privately',
+  ringEntry: 'Deposited privately',
+  publicWithdrawal: 'Moved out of private',
+  split: 'Reorganized private notes',
+  merge: 'Reorganized private notes',
+}
+
+function rowLabel(row: PrivateActivityRow): string {
+  if (row.kind === 'privateTransfer') {
+    return row.direction === 'inbound'
+      ? 'Received privately'
+      : row.direction === 'outbound'
+        ? 'Sent privately'
+        : 'Moved within private'
+  }
+  return KIND_LABELS[row.kind] ?? row.kind
+}
+
+function rowSign(row: PrivateActivityRow): string {
+  if (row.kind === 'deposit' || row.kind === 'ringEntry' || row.direction === 'inbound') return '+'
+  if (row.kind === 'publicWithdrawal' || row.direction === 'outbound') return '−'
+  return ''
+}
 
 interface CardProps {
   /** Opens the vault send sheet pre-filled to the pocket (passkeys approve it as usual). */
@@ -56,6 +89,10 @@ function Card({ vault, onTopUp, topUp, onVaultChanged }: CardProps & { vault: st
   const [recipient, setRecipient] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
+  const [activity, setActivity] = useState<{ row: PrivateActivityRow; time: number | null }[] | null>(null)
+  // Bumped on unlock and after every completed action. history() changes the pocket status
+  // itself, so it must not be driven by an effect that watches the status.
+  const [historyNonce, setHistoryNonce] = useState(0)
 
   const busy = pocket.status === 'starting' || pocket.status === 'busy'
 
@@ -74,6 +111,33 @@ function Card({ vault, onTopUp, topUp, onVaultChanged }: CardProps & { vault: st
   useEffect(() => {
     if (pocket.status === 'ready') void refreshPublic().catch(() => {})
   }, [pocket.status, pocket.balance, refreshPublic])
+
+  const unlockedOnce = useRef(false)
+  useEffect(() => {
+    if (pocket.status === 'ready' && !unlockedOnce.current) {
+      unlockedOnce.current = true
+      setHistoryNonce((n) => n + 1)
+    }
+  }, [pocket.status])
+
+  useEffect(() => {
+    if (historyNonce === 0) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const rows = (await pocket.history()).slice(0, PRIVATE_ACTIVITY_ROWS)
+        const conn = new Connection(AppConfig.devnetRpcUrl, 'confirmed')
+        const times = await Promise.all(rows.map((r) => conn.getBlockTime(Number(r.slot)).catch(() => null)))
+        if (!cancelled) setActivity(rows.map((row, i) => ({ row, time: times[i] })))
+      } catch {
+        // The balance above still shows; history is best effort.
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [historyNonce])
 
   // A vault top-up landed in the pocket's public account: move it into the private balance,
   // keeping the fee reserve, which is read fresh from the network here.
@@ -107,6 +171,7 @@ function Card({ vault, onTopUp, topUp, onVaultChanged }: CardProps & { vault: st
       setAmount('')
       setRecipient('')
       await refreshPublic().catch(() => {})
+      setHistoryNonce((n) => n + 1)
     } catch (e) {
       const msg = String((e as Error).message ?? e)
       setLocalError(
@@ -295,6 +360,28 @@ function Card({ vault, onTopUp, topUp, onVaultChanged }: CardProps & { vault: st
         </>
       )}
 
+      {activity && activity.length > 0 && (
+        <View style={styles.activity}>
+          <Text style={[styles.activityTitle, { color: theme.textMuted }]}>
+            Private activity · only this device sees amounts
+          </Text>
+          {activity.map(({ row, time }) => (
+            <View key={`${row.signature}-${row.slot}-${row.kind}-${row.direction}`} style={styles.activityRow}>
+              <View style={styles.activityText}>
+                <Text style={[styles.activityLabel, { color: theme.textPrimary }]}>{rowLabel(row)}</Text>
+                <Text style={[styles.sub, { color: theme.textMuted }]}>
+                  {time ? new Date(time * 1000).toLocaleString() : `slot ${row.slot}`} · {row.signature.slice(0, 8)}…
+                </Text>
+              </View>
+              <Text style={[styles.activityAmount, { color: theme.textPrimary }]}>
+                {rowSign(row)}
+                {formatLamports(row.amount)} SOL
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
+
       {notice && <Text style={[styles.sub, { color: theme.emerald }]}>{notice}</Text>}
       {(localError || pocket.error) && (
         <Text style={[styles.sub, { color: theme.rose }]}>{localError ?? pocket.error}</Text>
@@ -326,4 +413,10 @@ const styles = StyleSheet.create({
   form: { gap: 8 },
   input: { height: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 14 },
   link: { fontSize: 12, fontWeight: '600' },
+  activity: { gap: 8, marginTop: 4 },
+  activityTitle: { fontSize: 12, fontWeight: '600' },
+  activityRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  activityText: { flex: 1 },
+  activityLabel: { fontSize: 13, fontWeight: '600' },
+  activityAmount: { fontSize: 13, fontWeight: '600' },
 })

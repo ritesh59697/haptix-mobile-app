@@ -23,6 +23,7 @@ import {
   buildTransferTransaction,
   buildWithdrawalTransaction,
   createSprClient,
+  getPrivateTransactions,
   syncWallet,
 } from '@heliuslabs/spr'
 import { SignedTeePolicy } from '@heliuslabs/spr/client'
@@ -126,6 +127,22 @@ export function installWallet(post: Post) {
 
     async sync() {
       return { balance: await sync() }
+    },
+
+    /** SOL rows of the private history, newest first. Decrypted here; amounts never leave the device. */
+    async history() {
+      const balance = await sync()
+      const rows = getPrivateTransactions(need().wallet)
+        .filter((t) => t.asset === SOL_MINT)
+        .map((t) => ({
+          signature: t.id.signature,
+          slot: t.id.slot.toString(),
+          kind: t.kind,
+          direction: t.direction,
+          amount: t.amount.toString(),
+        }))
+        .sort((a, b) => (BigInt(b.slot) > BigInt(a.slot) ? 1 : BigInt(b.slot) < BigInt(a.slot) ? -1 : 0))
+      return { balance, rows }
     },
 
     async register() {

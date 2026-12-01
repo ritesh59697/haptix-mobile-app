@@ -40,6 +40,14 @@ export function readPrivatePocketConfig() {
   }
 }
 
+export interface PrivateActivityRow {
+  signature: string
+  slot: bigint
+  kind: string
+  direction: 'inbound' | 'outbound' | 'selfTransfer'
+  amount: bigint
+}
+
 type Status = 'idle' | 'starting' | 'ready' | 'busy' | 'error'
 type CallResult = { ok: boolean; value?: any; error?: string }
 
@@ -52,6 +60,8 @@ interface PrivatePocketApi {
   /** Opens the pocket and returns its address. */
   start(): Promise<string>
   sync(): Promise<bigint>
+  /** Private SOL history, newest first, decrypted inside the WebView. */
+  history(): Promise<PrivateActivityRow[]>
   register(): Promise<void>
   deposit(lamports: bigint): Promise<string>
   transfer(recipient: string, lamports: bigint): Promise<string>
@@ -191,6 +201,20 @@ export function PrivatePocketProvider({ vault, children }: { vault: string; chil
           const b = BigInt((await expectOk('sync')).balance)
           setBalance(b)
           return b
+        }),
+      history: () =>
+        run(async () => {
+          const r = await expectOk('history')
+          setBalance(BigInt(r.balance))
+          return (
+            r.rows as {
+              signature: string
+              slot: string
+              kind: string
+              direction: PrivateActivityRow['direction']
+              amount: string
+            }[]
+          ).map((row) => ({ ...row, slot: BigInt(row.slot), amount: BigInt(row.amount) }))
         }),
       register: () => run(async () => void (await expectOk('register'))),
       deposit: (lamports) =>
