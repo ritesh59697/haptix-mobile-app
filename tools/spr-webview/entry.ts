@@ -15,6 +15,7 @@
  * BigInt values are sent as strings. Seeds and key material are never posted.
  */
 import { describeProbeError, runSprProbe } from '../../utils/spr-probe'
+import { installWallet } from './wallet'
 
 interface ProbeConfigMessage {
   rpcUrl: string
@@ -30,13 +31,14 @@ type Outbound =
 const w = window as unknown as {
   ReactNativeWebView?: { postMessage: (data: string) => void }
   __haptixRunProbe?: (config: ProbeConfigMessage) => Promise<void>
+  __haptixWallet?: ReturnType<typeof installWallet>
 }
 
-function post(message: Outbound) {
+function post(message: Outbound | Record<string, unknown>) {
+  // Only the app's bridge receives messages: no console echo and no window.parent fallback,
+  // because wallet traffic includes signing requests.
   const data = JSON.stringify(message, (_k, v) => (typeof v === 'bigint' ? v.toString() : v))
-  if (w.ReactNativeWebView) w.ReactNativeWebView.postMessage(data)
-  else window.parent?.postMessage(data, '*')
-  console.log(data)
+  w.ReactNativeWebView?.postMessage(data)
 }
 
 window.addEventListener('error', (e) => post({ type: 'error', detail: describeProbeError(e.error ?? e.message) }))
@@ -63,5 +65,7 @@ w.__haptixRunProbe = async (config) => {
     funderSecret.fill(0)
   }
 }
+
+w.__haptixWallet = installWallet(post)
 
 post({ type: 'ready', loadMs: Math.round(performance.now()) })
