@@ -41,7 +41,7 @@ Tripwire is a **new, separate feature built from 1 Dec 2026**. It lives in its o
 
 |                          |                                                                                                                         |
 | :----------------------- | :---------------------------------------------------------------------------------------------------------------------- |
-| **APK**                  | _release link added at submission_                                                                                      |
+| **APK**                  | [haptix-tripwire.apk (v1.1.0-tripwire)](https://github.com/ritesh59697/haptix-mobile-app/releases/download/v1.1.0-tripwire/haptix-tripwire.apk)                                                                                      |
 | **Demo video (≤ 3 min)** | _added at submission_                                                                                                   |
 | **Built from 1 Dec**     | `tools/tripwire/` (relay), `utils/tripwire/`, `components/tripwire/`, `constants/tripwire-config.ts`, Tripwire dock tab |
 
