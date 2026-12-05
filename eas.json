@@ -37,8 +37,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_HAPTIX_FUNDER_KEY": "",
-        "EXPO_PUBLIC_HAPTIX_DEVNET_RPC_URL": "",
+        "EXPO_PUBLIC_HAPTIX_FUNDER_KEY": " ",
+        "EXPO_PUBLIC_HAPTIX_DEVNET_RPC_URL": "https://api.devnet.solana.com",
         "EXPO_PUBLIC_HAPTIX_DEV_MODE": "false"
       }
     }
