@@ -5,10 +5,10 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { useAppTheme } from '@/components/theme/theme-context'
-import { DockHomeIcon, DockAgentIcon, DockActivityIcon, DockSecurityIcon } from './haptix-icons'
+import { DockHomeIcon, DockAgentIcon, DockActivityIcon, DockSecurityIcon, DockTripwireIcon } from './haptix-icons'
 import { radius, typeScale } from '@/theme/tokens'
 
-export type DockTabId = 'home' | 'agent' | 'activity' | 'security'
+export type DockTabId = 'home' | 'agent' | 'tripwire' | 'activity' | 'security'
 
 interface HaptixFloatingDockProps {
   activeTab: DockTabId
@@ -24,6 +24,7 @@ interface DockTabDef {
 const DOCK_TABS: DockTabDef[] = [
   { id: 'home', label: 'Wallet', Icon: DockHomeIcon },
   { id: 'agent', label: 'Agents', Icon: DockAgentIcon },
+  { id: 'tripwire', label: 'Tripwire', Icon: DockTripwireIcon },
   { id: 'activity', label: 'Activity', Icon: DockActivityIcon },
   { id: 'security', label: 'Security', Icon: DockSecurityIcon },
 ]

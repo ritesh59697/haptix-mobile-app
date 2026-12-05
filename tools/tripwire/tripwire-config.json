@@ -1,0 +1,53 @@
+{
+  "_comment": "Tripwire relay defaults. Every value can be overridden by the environment variable named in envOverrides. The API key itself is never stored here: set CG_API_KEY on the relay host.",
+  "coingecko": {
+    "keyedBaseUrl": "https://pro-api.coingecko.com/api/v3",
+    "keyedOnchainBaseUrl": "https://pro-api.coingecko.com/api/v3/onchain",
+    "keyHeader": "x-cg-pro-api-key",
+    "publicBaseUrl": "https://api.coingecko.com/api/v3",
+    "publicOnchainBaseUrl": "https://api.geckoterminal.com/api/v2",
+    "network": "solana",
+    "nativeCoinId": "solana",
+    "nativeMintLabel": "native",
+    "quoteCoinId": "usd-coin",
+    "vsCurrency": "usd",
+    "attribution": {
+      "text": "Data provided by CoinGecko",
+      "url": "https://www.coingecko.com/en/api"
+    }
+  },
+  "cacheTtlSeconds": {
+    "markets": 30,
+    "coin": 3600,
+    "chart": 300,
+    "search": 600,
+    "onchainInfo": 300,
+    "onchainPools": 60
+  },
+  "rateLimit": {
+    "windowSeconds": 60,
+    "maxRequestsPerIp": 120
+  },
+  "limits": {
+    "maxTripwiresPerCheck": 20,
+    "maxChartDays": 30,
+    "maxBodyBytes": 16384,
+    "poolsForLiquidity": 5
+  },
+  "safety": {
+    "_comment": "Thresholds for the pre-trade check. Each failed rule lowers the verdict; see tripwire-relay.js scoreSafety().",
+    "minGtScore": 50,
+    "minLiquidityUsd": 50000,
+    "maxTop10HolderPct": 70,
+    "maxDeveloperHoldingPct": 10,
+    "minHolderCount": 1000,
+    "minPoolAgeDays": 7
+  },
+  "envOverrides": {
+    "coingecko.keyedBaseUrl": "CG_API_BASE_URL",
+    "coingecko.keyedOnchainBaseUrl": "CG_ONCHAIN_BASE_URL",
+    "coingecko.keyHeader": "CG_API_KEY_HEADER",
+    "rateLimit.maxRequestsPerIp": "TRIPWIRE_RATE_LIMIT",
+    "safety.minLiquidityUsd": "TRIPWIRE_MIN_LIQUIDITY_USD"
+  }
+}

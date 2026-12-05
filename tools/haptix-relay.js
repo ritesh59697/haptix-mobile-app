@@ -3,6 +3,8 @@ const fs = require('fs')
 const path = require('path')
 const { exec } = require('child_process')
 
+const { handleTripwire } = require('./tripwire/tripwire-relay')
+
 const VAULT_HTML_PATH = path.join(__dirname, '../public/vault.html')
 
 // Multi-tenant: Map by ID and by walletPda so multiple users never collide
@@ -72,6 +74,9 @@ const server = http.createServer((req, res) => {
   }
 
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`)
+
+  // Tripwire (Long Tail, Dec 2026): CoinGecko proxy + alert checks, see tools/tripwire/.
+  if (handleTripwire(req, res, url)) return
 
   // Serve vault.html directly if requested
   if (

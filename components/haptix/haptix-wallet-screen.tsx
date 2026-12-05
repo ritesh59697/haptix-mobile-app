@@ -106,6 +106,8 @@ import {
   HaptixTokenIcon,
 } from './haptix-icons'
 import { HaptixFloatingDock, DockTabId } from './haptix-floating-dock'
+import { TripwirePage } from '@/components/tripwire/tripwire-page'
+import * as Notifications from 'expo-notifications'
 import { HaptixPolicySheet, PolicyLinkButton, PolicyTopic } from './haptix-policy-sheet'
 import { HaptixAccountSwitcherSheet } from './haptix-account-switcher-sheet'
 import { PrivateBalanceCard } from './private-balance-card'
@@ -381,6 +383,11 @@ export function HaptixWalletScreen() {
 
   // Elevated Dock & Home View Controls
   const [dockTab, setDockTab] = useState<DockTabId>('home')
+  // A tapped Tripwire alert lands on the Tripwire tab, which then opens the trade.
+  const lastNotification = Notifications.useLastNotificationResponse()
+  useEffect(() => {
+    if (typeof lastNotification?.notification.request.content.data?.tripwireId === 'string') setDockTab('tripwire')
+  }, [lastNotification])
   const [isBalanceHidden, setIsBalanceHidden] = useState(false)
   const [hasCopiedAddress, setHasCopiedAddress] = useState(false)
 
@@ -2740,6 +2747,7 @@ export function HaptixWalletScreen() {
         <View style={styles.dashboardContainer}>
           {dockTab === 'home' && renderWalletHome()}
           {dockTab === 'agent' && renderAgentsPage()}
+          {dockTab === 'tripwire' && <TripwirePage />}
           {dockTab === 'activity' && renderActivityPage()}
           {dockTab === 'security' && renderSecurityPage()}
         </View>
