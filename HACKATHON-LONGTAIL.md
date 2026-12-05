@@ -23,18 +23,22 @@
 ## Telegram question (for the user to post; not posted)
 > Hi! Haptix started from the Solana Mobile Expo template (first commit is the template boilerplate) and is a passkey wallet from before Dec 1. For Long Tail we're adding a new, separate feature from Dec 1: CoinGecko-driven price/liquidity tripwires with a one-tap Jupiter exit, signed by the user's wallet through MWA (dApp-side `transact`). Two checks: (1) does an existing app scaffolded from the template qualify with a new feature like this? (2) Is signing via MWA to an external wallet (Seed Vault/Phantom) what you want for "connect and sign", given the app itself is also a wallet?
 
-## Status (2026-12-05)
-Done, on branch `feat/longtail-tripwire`:
-- [x] Relay module `tools/tripwire/` (proxy, cache, rate limit, safety scoring, stateless check). Tested locally against live data: SKR is down 13.8% today, so a 10% tripwire fires.
-- [x] App: Tripwire dock tab (`components/tripwire/`), store, notifications and background task, MWA signer, and Jupiter quote/swap (`utils/tripwire/`). `tsc` is clean.
+## Status (2026-12-05, second pass)
+Done, on `feat/longtail-tripwire`:
+- [x] Relay module `tools/tripwire/`, tested locally against live CoinGecko data.
+- [x] App: Tripwire tab, alerts and background checks, MWA signer, Jupiter swap, safety gate. `tsc` is clean.
+- [x] CoinGecko attribution on the existing token market stats; the static fallback figures there are removed.
+- [x] README section "New for Long Tail", plus the `.env.example` entries.
+- [x] EAS profile `longtail`: blanks the funder key and the keyed RPC (every EAS environment carries both). Build `ff056a04` succeeded and is saved as `haptix-tripwire-test.apk` (gitignored). A grep of its bundle found no funder key, Helius key or CoinGecko key.
+- [x] Video narration voiced with Kokoro am_michael (87.5 s, 8 scenes): `docs/video-longtail/` (audio in `out/`, gitignored).
+- [x] Submission draft: `docs/LONGTAIL-SUBMISSION.md`.
 
-Not done:
-- [ ] Native build and device test: no phone on adb. The MWA client native module may conflict with walletlib in `modules/haptix-mwa`.
-- [ ] Deploy the relay with `CG_API_KEY`. Needs the user's OK and the Render env var.
-- [ ] Mainnet demo swap: the user signs it with their own small funds.
-- [ ] Add CoinGecko attribution to the existing price screens (`haptix-prices.ts` falls back to static prices; don't label those as CoinGecko).
-- [ ] README section, `.env.example` entries, brand kit (`brand/`), screenshots.
-- [ ] APK with no `EXPO_PUBLIC_*` secrets, then grep the bundle to confirm.
-- [ ] Demo video (Kokoro, am_michael) and submission text.
+Blocked on the user:
+- [ ] **Relay deploy.** The live relay at haptix-relay.onrender.com answers 404 on `/tw/*`, so the APK's Tripwire tab has no data until Render runs this code. Needs an OK to push or merge, or a Render branch change. After the key is claimed, set `CG_API_KEY` on Render.
+- [ ] **Phone on adb**, for the device test and the screen recordings for each scene in `docs/video-longtail/scenes.json`.
+- [ ] **Mainnet demo swap:** the user signs it with a small amount.
+- [ ] Rebuild the APK after the relay deploy (the test APK predates commit 13fa8a9), publish a GitHub release, and fill the links in the README and the submission draft.
+- [ ] Assemble the final video from the footage and the narration.
+- [ ] Not done yet: no Android SDK on this Mac, so builds go through EAS (free queue). The MWA client and walletlib compiled together on EAS without a conflict.
 
-Note: this branch was cut from `feat/spr-hermes-probe`, which is 20 commits ahead of main (unmerged privacy work).
+Note: this branch was cut from `feat/spr-hermes-probe`, which is 20 commits ahead of main (unmerged privacy work). A merge to main would carry that work too.
