@@ -34,7 +34,7 @@ Done, on `feat/longtail-tripwire`:
 - [x] Submission draft: `docs/LONGTAIL-SUBMISSION.md`.
 
 Blocked on the user:
-- [ ] **Relay deploy.** The live relay at haptix-relay.onrender.com answers 404 on `/tw/*`, so the APK's Tripwire tab has no data until Render runs this code. Needs an OK to push or merge, or a Render branch change. After the key is claimed, set `CG_API_KEY` on Render.
+- [x] **Relay deploy.** Render's haptix-relay now builds from `feat/longtail-tripwire` (Dec 5). `CG_API_KEY` is set there; `/tw/meta` reports `keyed:true` and `/tw/safety` returns on-chain pool data.
 - [ ] **Phone on adb**, for the device test and the screen recordings for each scene in `docs/video-longtail/scenes.json`.
 - [ ] **Mainnet demo swap:** the user signs it with a small amount.
 - [ ] Rebuild the APK after the relay deploy (the test APK predates commit 13fa8a9), publish a GitHub release, and fill the links in the README and the submission draft.
