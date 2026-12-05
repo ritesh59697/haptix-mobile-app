@@ -30,6 +30,63 @@ _This is the Solana mobile wallet. The EVM passkey wallet for Robinhood Chain an
 
 ---
 
+## New for Long Tail (Dec 2026): Tripwire
+
+> **A stop-loss that can't trade without you.**
+> Entered in the CoinGecko API × Superteam **Long Tail** hackathon, Seeker Mobile Apps track.
+
+Tripwire is a **new, separate feature built from 1 Dec 2026**. It lives in its own dock tab and its own folders, and it shares no code paths with the passkey vault. Everything listed below was written for Long Tail; the rest of this README describes the pre-existing wallet.
+
+**Who it is for:** a Seeker owner holding their SKR airdrop. On 5 Dec SKR fell 13.8% in a day (CoinGecko). Price apps tell you after it happens. Bots can sell for you, but only if you hand them your keys. Tripwire watches the line you draw, buzzes your phone the moment it breaks, and hands you the exit already routed. Your wallet still asks you to approve it.
+
+|                          |                                                                                                                         |
+| :----------------------- | :---------------------------------------------------------------------------------------------------------------------- |
+| **APK**                  | _release link added at submission_                                                                                      |
+| **Demo video (≤ 3 min)** | _added at submission_                                                                                                   |
+| **Built from 1 Dec**     | `tools/tripwire/` (relay), `utils/tripwire/`, `components/tripwire/`, `constants/tripwire-config.ts`, Tripwire dock tab |
+
+### How it works
+
+1. **Draw a line.** Search any Solana token (CoinGecko search). Trip on _24h drop_, _price below_, _price above_, or _pool liquidity below_. The suggested line comes from today's CoinGecko range, never a fixed number.
+2. **Choose the exit.** Sell 25/50/100% to USDC, or buy a fixed USD amount.
+3. **It trips.** The relay checks your tripwires against CoinGecko. The open tab checks every 30 s; in the background Android runs the check about every 15 min (WorkManager's floor). You get a high-priority notification.
+4. **Pre-trade check.** Before quoting, Tripwire runs a safety check on CoinGecko on-chain data: GeckoTerminal trust score, liquidity in the top pools, mint and freeze authority, honeypot flag, top-10 holder share, developer holding, and pool age. A token that fails a blocking check **cannot be bought** through Tripwire. Exits are always allowed.
+5. **One tap, your signature.** Jupiter routes the swap for your live balance. Your wallet (Seed Vault on Seeker, or any MWA wallet) signs and sends it over Mobile Wallet Adapter. Tripwire never holds a key.
+
+### How CoinGecko API is used
+
+All CoinGecko calls go through the relay (`tools/tripwire/tripwire-relay.js`), which adds the key from its environment (`CG_API_KEY`). **No key ships in the APK or the repo.** Without a key, the relay falls back to CoinGecko's keyless API and GeckoTerminal's public API.
+
+| Feature                                                  | Endpoint                                                                                                                                                   |
+| :------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Token search                                             | `/search`                                                                                                                                                  |
+| Live price, 1h/24h/7d change, 24h range, 7-day sparkline | `/coins/markets`                                                                                                                                           |
+| Solana mint + decimals for the swap                      | `/coins/{id}` (`detail_platforms.solana`)                                                                                                                  |
+| 24h chart in the trade sheet                             | `/coins/{id}/market_chart`                                                                                                                                 |
+| Price and 24h-drop tripwires                             | `/coins/markets` (batched per check)                                                                                                                       |
+| Liquidity tripwires + top-pool liquidity                 | `/onchain/networks/solana/tokens/{mint}/pools`                                                                                                             |
+| Pre-trade safety check                                   | `/onchain/networks/solana/tokens/{mint}/info` (`gt_score`, `mint_authority`, `freeze_authority`, `is_honeypot`, `holders`, `developer_holding_percentage`) |
+
+Responses are cached per endpoint (TTLs in `tools/tripwire/tripwire-config.json`) and rate-limited per IP. Every screen that shows CoinGecko data carries "Data provided by CoinGecko", linked to coingecko.com, and so does every alert.
+
+### How Solana Mobile is used
+
+- **Mobile Wallet Adapter (dApp side):** `@solana-mobile/mobile-wallet-adapter-protocol-web3js` `transact()` → `authorize` on `solana:mainnet` → `signAndSendTransactions` for the Jupiter swap (`utils/tripwire/tripwire-mwa.ts`). On Seeker this opens Seed Vault, and you approve each swap there.
+- Native Expo / React Native Android app, scaffolded from the Solana Mobile Expo template (first commit `bdb9604`).
+- Android notifications + background task (`expo-notifications`, `expo-background-task`), and haptics when a tripwire trips.
+
+### Run the relay locally
+
+```bash
+cp .env.example .env        # set CG_API_KEY on the relay host only
+PORT=8799 node tools/haptix-relay.js
+curl "localhost:8799/tw/safety?mint=SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3"
+```
+
+Point the app at it with `EXPO_PUBLIC_TRIPWIRE_RELAY_URL`. All Tripwire settings are in `constants/tripwire-config.ts` (app) and `tools/tripwire/tripwire-config.json` (relay).
+
+---
+
 ## Hackathon Deliverables
 
 | Deliverable           | Details & Links                                                                                                                                                                                                                                                                                                                                                                                                                                          |

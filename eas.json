@@ -28,6 +28,19 @@
       "extends": "base",
       "environment": "production",
       "autoIncrement": true
+    },
+    "longtail": {
+      "extends": "base",
+      "environment": "preview",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_HAPTIX_FUNDER_KEY": "",
+        "EXPO_PUBLIC_HAPTIX_DEVNET_RPC_URL": "",
+        "EXPO_PUBLIC_HAPTIX_DEV_MODE": "false"
+      }
     }
   },
   "submit": {
