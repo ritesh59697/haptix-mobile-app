@@ -78,7 +78,11 @@ export async function removeTripwire(id: string) {
 export async function rearmTripwire(id: string) {
   const list = await loadTripwires()
   await saveTripwires(
-    list.map((t) => (t.id === id ? { ...t, status: 'armed', trippedAt: undefined, trippedValue: undefined, startValue: t.lastValue } : t)),
+    list.map((t) =>
+      t.id === id
+        ? { ...t, status: 'armed', trippedAt: undefined, trippedValue: undefined, startValue: t.lastValue }
+        : t,
+    ),
   )
 }
 
@@ -144,7 +148,9 @@ export async function runTripwireCheck(): Promise<RunResult> {
   const list = await loadTripwires()
   const armed = list.filter((t) => t.status === 'armed')
   if (armed.length === 0) return { checked: 0, newlyTripped: [], results: [] }
-  const { results } = await checkTripwires(armed.map(({ id, coinId, mint, kind, threshold }) => ({ id, coinId, mint, kind, threshold })))
+  const { results } = await checkTripwires(
+    armed.map(({ id, coinId, mint, kind, threshold }) => ({ id, coinId, mint, kind, threshold })),
+  )
   const byId = new Map(results.map((r) => [r.id, r]))
   const now = Date.now()
   const newlyTripped: Tripwire[] = []

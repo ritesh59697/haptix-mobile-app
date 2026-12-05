@@ -58,7 +58,14 @@ import {
   upsertTripwire,
 } from '@/utils/tripwire/tripwire-store'
 import { syncBackgroundTask } from '@/utils/tripwire/tripwire-background'
-import { SignerSession, connectSigner, disconnectSigner, isMwaClientAvailable, loadSigner, signAndSend } from '@/utils/tripwire/tripwire-mwa'
+import {
+  SignerSession,
+  connectSigner,
+  disconnectSigner,
+  isMwaClientAvailable,
+  loadSigner,
+  signAndSend,
+} from '@/utils/tripwire/tripwire-mwa'
 import { Quote, buildSwapTx, quoteForTripwire, toUi, waitForConfirmation } from '@/utils/tripwire/tripwire-swap'
 
 const MONO = 'SpaceMono'
@@ -66,7 +73,8 @@ const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /** Mint to run the on-chain safety check against (SOL maps to its wrapped mint). */
-const safetyMint = (mint: string, nativeLabel: string | undefined) => (mint === nativeLabel ? NATIVE_MINT.toBase58() : mint)
+const safetyMint = (mint: string, nativeLabel: string | undefined) =>
+  mint === nativeLabel ? NATIVE_MINT.toBase58() : mint
 
 export function TripwirePage() {
   const { theme } = useAppTheme()
@@ -180,15 +188,21 @@ export function TripwirePage() {
         ) : (
           <>
             <Text style={s.body}>
-              Connect your mainnet wallet (Seed Vault on Seeker, or any Mobile Wallet Adapter wallet). Tripwire only prepares the
-              trade; your wallet asks you to approve every swap.
+              Connect your mainnet wallet (Seed Vault on Seeker, or any Mobile Wallet Adapter wallet). Tripwire only
+              prepares the trade; your wallet asks you to approve every swap.
             </Text>
             <TouchableOpacity
-              style={[s.pillPrimary, { alignSelf: 'flex-start', marginTop: space.md }, !isMwaClientAvailable() && s.disabled]}
+              style={[
+                s.pillPrimary,
+                { alignSelf: 'flex-start', marginTop: space.md },
+                !isMwaClientAvailable() && s.disabled,
+              ]}
               disabled={!isMwaClientAvailable()}
               onPress={onConnect}
             >
-              <Text style={s.pillPrimaryText}>{isMwaClientAvailable() ? 'Connect wallet' : 'Needs the Android app'}</Text>
+              <Text style={s.pillPrimaryText}>
+                {isMwaClientAvailable() ? 'Connect wallet' : 'Needs the Android app'}
+              </Text>
             </TouchableOpacity>
           </>
         )}
@@ -198,15 +212,26 @@ export function TripwirePage() {
       {/* Status line */}
       <View style={[s.rowBetween, { marginBottom: space.sm }]}>
         <Text style={s.caption}>
-          {checking ? 'Checking CoinGecko…' : lastCheck ? `Checked ${new Date(lastCheck).toLocaleTimeString()}` : 'Not checked yet'}
+          {checking
+            ? 'Checking CoinGecko…'
+            : lastCheck
+              ? `Checked ${new Date(lastCheck).toLocaleTimeString()}`
+              : 'Not checked yet'}
           {` · every ${TripwireConfig.foregroundPollSeconds}s open, ~${TripwireConfig.backgroundIntervalMinutes}m in background`}
         </Text>
         {checking ? <ActivityIndicator size="small" color={theme.textMuted} /> : null}
       </View>
-      {checkError ? <Text style={[s.errorText, { marginBottom: space.md }]}>Live check failed: {checkError}</Text> : null}
+      {checkError ? (
+        <Text style={[s.errorText, { marginBottom: space.md }]}>Live check failed: {checkError}</Text>
+      ) : null}
 
       {tripped.map((t) => (
-        <TouchableOpacity key={t.id} style={[s.card, s.trippedCard]} onPress={() => setTradeId(t.id)} activeOpacity={0.85}>
+        <TouchableOpacity
+          key={t.id}
+          style={[s.card, s.trippedCard]}
+          onPress={() => setTradeId(t.id)}
+          activeOpacity={0.85}
+        >
           <View style={s.rowBetween}>
             <View style={[s.chip, { backgroundColor: theme.roseBg, borderColor: theme.roseBorder }]}>
               <Text style={[s.chipText, { color: theme.roseText }]}>{t.tradeSig ? 'EXITED' : 'TRIPPED'}</Text>
@@ -218,7 +243,9 @@ export function TripwirePage() {
             <Text style={[s.bodyStrong, { flex: 1 }]}>{describeTrip(t, t.trippedValue ?? 0)}</Text>
           </View>
           <Text style={[s.body, { marginTop: space.sm }]}>
-            {t.tradeSig ? 'Swap signed. Tap for the receipt.' : `Ready: ${describeAction(t.action, t.symbol)}. Tap to review and sign.`}
+            {t.tradeSig
+              ? 'Swap signed. Tap for the receipt.'
+              : `Ready: ${describeAction(t.action, t.symbol)}. Tap to review and sign.`}
           </Text>
         </TouchableOpacity>
       ))}
@@ -231,8 +258,8 @@ export function TripwirePage() {
         <View style={[s.card, { alignItems: 'flex-start' }]}>
           <Text style={s.bodyStrong}>No tripwires yet</Text>
           <Text style={[s.body, { marginTop: space.xs }]}>
-            Pick a token, draw a line on its CoinGecko price, 24h drop or pool liquidity, and choose the exit. When the line breaks your
-            phone buzzes with the swap ready to sign.
+            Pick a token, draw a line on its CoinGecko price, 24h drop or pool liquidity, and choose the exit. When the
+            line breaks your phone buzzes with the swap ready to sign.
           </Text>
           <TouchableOpacity style={[s.pillGhost, { marginTop: space.md }]} onPress={() => setAddOpen(true)}>
             <Text style={s.pillGhostText}>Set your first tripwire</Text>
@@ -275,7 +302,8 @@ function ArmedRow({ t, s, theme, onOpen }: { t: Tripwire; s: Styles; theme: Them
     const span = t.startValue - t.threshold
     const kindSign = t.kind === 'price_above' ? -1 : 1
     if (t.kind === 'drop_pct_24h') progress = Math.min(1, Math.max(0, -t.lastValue / Math.abs(t.threshold)))
-    else if (span !== 0) progress = Math.min(1, Math.max(0, (kindSign * (t.startValue - t.lastValue)) / (kindSign * span)))
+    else if (span !== 0)
+      progress = Math.min(1, Math.max(0, (kindSign * (t.startValue - t.lastValue)) / (kindSign * span)))
   }
   return (
     <TouchableOpacity style={s.card} onPress={onOpen} activeOpacity={0.85}>
@@ -296,7 +324,12 @@ function ArmedRow({ t, s, theme, onOpen }: { t: Tripwire; s: Styles; theme: Them
       </View>
       {progress != null ? (
         <View style={s.track}>
-          <View style={[s.trackFill, { width: `${Math.round(progress * 100)}%`, backgroundColor: progress > 0.8 ? theme.amber : theme.accent }]} />
+          <View
+            style={[
+              s.trackFill,
+              { width: `${Math.round(progress * 100)}%`, backgroundColor: progress > 0.8 ? theme.amber : theme.accent },
+            ]}
+          />
         </View>
       ) : null}
       <Text style={[s.caption, { marginTop: space.sm }]}>Then: {describeAction(t.action, t.symbol)}</Text>
@@ -354,22 +387,19 @@ function AddTripwireSheet({
   }, [q, coin])
 
   // Suggest a line from live data so the default is never a made-up number.
-  const suggest = useCallback(
-    (k: TripwireKind, c: Coin, liq: number | null) => {
-      const move = Math.abs(c.change24hPct ?? 0)
-      switch (k) {
-        case 'drop_pct_24h':
-          return String(Math.max(1, Math.round(move)))
-        case 'price_below':
-          return String(c.low24hUsd ?? c.priceUsd)
-        case 'price_above':
-          return String(c.high24hUsd ?? c.priceUsd)
-        case 'liquidity_below':
-          return liq != null ? String(Math.round(liq * (1 - Math.max(move, 1) / 100))) : ''
-      }
-    },
-    [],
-  )
+  const suggest = useCallback((k: TripwireKind, c: Coin, liq: number | null) => {
+    const move = Math.abs(c.change24hPct ?? 0)
+    switch (k) {
+      case 'drop_pct_24h':
+        return String(Math.max(1, Math.round(move)))
+      case 'price_below':
+        return String(c.low24hUsd ?? c.priceUsd)
+      case 'price_above':
+        return String(c.high24hUsd ?? c.priceUsd)
+      case 'liquidity_below':
+        return liq != null ? String(Math.round(liq * (1 - Math.max(move, 1) / 100))) : ''
+    }
+  }, [])
 
   const pick = async (id: string) => {
     setBusy(true)
@@ -480,7 +510,13 @@ function AddTripwireSheet({
                   </Text>
                 </View>
                 <View style={{ marginTop: space.md }}>
-                  <TripwireChart points={coin.sparkline7d} width={chartW} height={120} wire={wire} wireLabel={wire ? fmtUsd(wire) : undefined} />
+                  <TripwireChart
+                    points={coin.sparkline7d}
+                    width={chartW}
+                    height={120}
+                    wire={wire}
+                    wireLabel={wire ? fmtUsd(wire) : undefined}
+                  />
                   <Text style={[s.caption, { marginTop: space.xs }]}>
                     7 days · liquidity {liquidity != null ? fmtCompactUsd(liquidity) : '—'}
                   </Text>
@@ -511,7 +547,9 @@ function AddTripwireSheet({
                   />
                   {kind === 'drop_pct_24h' ? <Text style={[s.mono, { marginLeft: space.sm }]}>%</Text> : null}
                 </View>
-                <Text style={[s.caption, { marginTop: space.xs }]}>Suggested from today&apos;s CoinGecko range. Edit freely.</Text>
+                <Text style={[s.caption, { marginTop: space.xs }]}>
+                  Suggested from today&apos;s CoinGecko range. Edit freely.
+                </Text>
 
                 <Text style={[s.label, { marginTop: space.lg }]}>THEN OFFER</Text>
                 <View style={s.chipRow}>
@@ -669,7 +707,9 @@ function TradeSheet({
                 wireLabel={wire ? fmtUsd(wire) : undefined}
                 tripped={t.status === 'tripped'}
               />
-              <Text style={[s.caption, { marginTop: space.xs }]}>24 hours · {t.lastPriceUsd != null ? fmtUsd(t.lastPriceUsd) : '—'}</Text>
+              <Text style={[s.caption, { marginTop: space.xs }]}>
+                24 hours · {t.lastPriceUsd != null ? fmtUsd(t.lastPriceUsd) : '—'}
+              </Text>
             </View>
 
             {/* Safety */}
@@ -678,11 +718,21 @@ function TradeSheet({
                 <Text style={s.label}>PRE-TRADE CHECK</Text>
                 {safety ? <VerdictChip verdict={safety.verdict} s={s} theme={theme} /> : null}
               </View>
-              {!safety && !safetyErr ? <ActivityIndicator color={theme.textMuted} style={{ marginTop: space.sm }} /> : null}
+              {!safety && !safetyErr ? (
+                <ActivityIndicator color={theme.textMuted} style={{ marginTop: space.sm }} />
+              ) : null}
               {safetyErr ? <Text style={s.errorText}>Could not run the check: {safetyErr}</Text> : null}
               {safety?.checks.map((c) => (
                 <View key={c.id} style={[s.rowBetween, { marginTop: space.sm }]}>
-                  <Text style={[s.body, { flex: 1, color: c.pass ? theme.textSecondary : c.severity === 'block' ? theme.roseText : theme.amberText }]}>
+                  <Text
+                    style={[
+                      s.body,
+                      {
+                        flex: 1,
+                        color: c.pass ? theme.textSecondary : c.severity === 'block' ? theme.roseText : theme.amberText,
+                      },
+                    ]}
+                  >
                     {c.pass ? '✓' : c.severity === 'block' ? '✕' : '!'} {c.label}
                   </Text>
                   <Text style={s.mono}>{c.detail}</Text>
@@ -700,25 +750,39 @@ function TradeSheet({
               <Text style={s.label}>{describeAction(t.action, t.symbol).toUpperCase()}</Text>
               {!signer ? (
                 <>
-                  <Text style={s.body}>Connect the wallet that holds the tokens. It will sign the swap; Haptix never sees its keys.</Text>
-                  <TouchableOpacity style={[s.pillPrimary, s.cta]} onPress={onConnect} disabled={!isMwaClientAvailable()}>
+                  <Text style={s.body}>
+                    Connect the wallet that holds the tokens. It will sign the swap; Haptix never sees its keys.
+                  </Text>
+                  <TouchableOpacity
+                    style={[s.pillPrimary, s.cta]}
+                    onPress={onConnect}
+                    disabled={!isMwaClientAvailable()}
+                  >
                     <Text style={s.pillPrimaryText}>Connect wallet</Text>
                   </TouchableOpacity>
                 </>
               ) : null}
-              {state.step === 'quoting' ? <ActivityIndicator color={theme.textMuted} style={{ marginTop: space.sm }} /> : null}
+              {state.step === 'quoting' ? (
+                <ActivityIndicator color={theme.textMuted} style={{ marginTop: space.sm }} />
+              ) : null}
               {quote ? (
                 <>
                   <View style={[s.rowBetween, { marginTop: space.sm }]}>
                     <Text style={s.body}>You pay</Text>
                     <Text style={s.mono}>
-                      {toUi(quote.inAmountRaw, quote.inLeg.decimals).toLocaleString('en-US', { maximumFractionDigits: 6 })} {quote.inLeg.symbol}
+                      {toUi(quote.inAmountRaw, quote.inLeg.decimals).toLocaleString('en-US', {
+                        maximumFractionDigits: 6,
+                      })}{' '}
+                      {quote.inLeg.symbol}
                     </Text>
                   </View>
                   <View style={[s.rowBetween, { marginTop: space.xs }]}>
                     <Text style={s.body}>You get about</Text>
                     <Text style={s.mono}>
-                      {toUi(quote.outAmountRaw, quote.outLeg.decimals).toLocaleString('en-US', { maximumFractionDigits: 6 })} {quote.outLeg.symbol}
+                      {toUi(quote.outAmountRaw, quote.outLeg.decimals).toLocaleString('en-US', {
+                        maximumFractionDigits: 6,
+                      })}{' '}
+                      {quote.outLeg.symbol}
                     </Text>
                   </View>
                   <View style={[s.rowBetween, { marginTop: space.xs }]}>
@@ -727,7 +791,9 @@ function TradeSheet({
                       {quote.priceImpactPct.toFixed(2)}% · {quote.routeLabels.slice(0, 2).join(' → ') || 'Jupiter'}
                     </Text>
                   </View>
-                  <Text style={[s.caption, { marginTop: space.xs }]}>Route by Jupiter. Slippage and fees set dynamically at signing.</Text>
+                  <Text style={[s.caption, { marginTop: space.xs }]}>
+                    Route by Jupiter. Slippage and fees set dynamically at signing.
+                  </Text>
                 </>
               ) : null}
               {state.step === 'quoted' || (state.step === 'error' && state.quote) ? (
@@ -735,13 +801,20 @@ function TradeSheet({
                   <Text style={s.pillPrimaryText}>Sign with wallet</Text>
                 </TouchableOpacity>
               ) : null}
-              {state.step === 'signing' ? <Text style={[s.body, { marginTop: space.md }]}>Approve the swap in your wallet…</Text> : null}
+              {state.step === 'signing' ? (
+                <Text style={[s.body, { marginTop: space.md }]}>Approve the swap in your wallet…</Text>
+              ) : null}
               {state.step === 'confirming' || state.step === 'done' ? (
                 <View style={{ marginTop: space.md }}>
-                  <Text style={[s.bodyStrong, { color: state.step === 'done' ? theme.emeraldText : theme.textPrimary }]}>
+                  <Text
+                    style={[s.bodyStrong, { color: state.step === 'done' ? theme.emeraldText : theme.textPrimary }]}
+                  >
                     {state.step === 'done' ? 'Swap confirmed on mainnet' : 'Sent. Waiting for confirmation…'}
                   </Text>
-                  <TouchableOpacity onPress={() => Linking.openURL(explorerTx(state.sig))} style={{ marginTop: space.xs }}>
+                  <TouchableOpacity
+                    onPress={() => Linking.openURL(explorerTx(state.sig))}
+                    style={{ marginTop: space.xs }}
+                  >
                     <Text style={[s.link, { fontFamily: MONO }]}>{short(state.sig)} ↗</Text>
                   </TouchableOpacity>
                 </View>
@@ -750,7 +823,10 @@ function TradeSheet({
                 <>
                   <Text style={[s.errorText, { marginTop: space.md }]}>{state.message}</Text>
                   {!state.quote ? (
-                    <TouchableOpacity style={[s.pillGhost, { marginTop: space.sm, alignSelf: 'flex-start' }]} onPress={getQuote}>
+                    <TouchableOpacity
+                      style={[s.pillGhost, { marginTop: space.sm, alignSelf: 'flex-start' }]}
+                      onPress={getQuote}
+                    >
                       <Text style={s.pillGhostText}>Try again</Text>
                     </TouchableOpacity>
                   ) : null}
@@ -829,7 +905,13 @@ function makeStyles(t: ThemeTokens) {
       marginBottom: space.md,
     },
     trippedCard: { borderColor: t.roseBorder, backgroundColor: t.roseSurface },
-    label: { color: t.textMuted, fontSize: typeScale.micro, fontFamily: MONO, letterSpacing: 1, marginBottom: space.sm },
+    label: {
+      color: t.textMuted,
+      fontSize: typeScale.micro,
+      fontFamily: MONO,
+      letterSpacing: 1,
+      marginBottom: space.sm,
+    },
     body: { color: t.textSecondary, fontSize: typeScale.body, lineHeight: 19 },
     bodyStrong: { color: t.textPrimary, fontSize: typeScale.bodyLg, fontWeight: '600' },
     caption: { color: t.textMuted, fontSize: typeScale.caption },
@@ -839,7 +921,13 @@ function makeStyles(t: ThemeTokens) {
     errorText: { color: t.roseText, fontSize: typeScale.footnote, marginTop: space.xs },
     row: { flexDirection: 'row', alignItems: 'center' },
     rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    tokenImg: { width: 28, height: 28, borderRadius: radius.pill, marginRight: space.md, backgroundColor: t.bgElevated },
+    tokenImg: {
+      width: 28,
+      height: 28,
+      borderRadius: radius.pill,
+      marginRight: space.md,
+      backgroundColor: t.bgElevated,
+    },
     chip: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: space.xxs },
     chipText: { fontSize: typeScale.micro, fontFamily: MONO, letterSpacing: 0.8 },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
@@ -862,11 +950,23 @@ function makeStyles(t: ThemeTokens) {
       alignItems: 'center',
     },
     pillPrimaryText: { color: t.accentForeground, fontSize: typeScale.body, fontWeight: '700' },
-    pillGhost: { borderWidth: 1, borderColor: t.borderDefault, borderRadius: radius.pill, paddingHorizontal: space.lg, paddingVertical: space.sm },
+    pillGhost: {
+      borderWidth: 1,
+      borderColor: t.borderDefault,
+      borderRadius: radius.pill,
+      paddingHorizontal: space.lg,
+      paddingVertical: space.sm,
+    },
     pillGhostText: { color: t.textPrimary, fontSize: typeScale.body, fontWeight: '600' },
     disabled: { opacity: 0.4 },
     cta: { marginTop: space.lg, paddingVertical: space.md },
-    track: { height: 4, borderRadius: radius.pill, backgroundColor: t.bgElevated, marginTop: space.md, overflow: 'hidden' },
+    track: {
+      height: 4,
+      borderRadius: radius.pill,
+      backgroundColor: t.bgElevated,
+      marginTop: space.md,
+      overflow: 'hidden',
+    },
     trackFill: { height: 4, borderRadius: radius.pill },
     scrim: { flex: 1, backgroundColor: t.scrim, justifyContent: 'flex-end' },
     sheet: {

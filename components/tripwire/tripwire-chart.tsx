@@ -2,12 +2,12 @@
  * CoinGecko price line with the tripwire drawn across it. The wire is the point of
  * the chart: you see how far the price is from your line, not just where it went.
  */
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Linking, Text, TouchableOpacity, View } from 'react-native'
 import Svg, { Line, Path, Circle, Text as SvgText } from 'react-native-svg'
 import { useAppTheme } from '@/components/theme/theme-context'
 import { typeScale } from '@/theme/tokens'
-import type { Attribution } from '@/utils/tripwire/tripwire-api'
+import { getMeta, type Attribution } from '@/utils/tripwire/tripwire-api'
 
 type Props = {
   points: number[]
@@ -61,7 +61,13 @@ export function TripwireChart({ points, width, height, wire, wireLabel, tripped 
 }
 
 /** CoinGecko attribution, required wherever CoinGecko data is shown. */
-export function CoinGeckoAttribution({ attribution, align = 'left' }: { attribution: Attribution | null; align?: 'left' | 'center' }) {
+export function CoinGeckoAttribution({
+  attribution,
+  align = 'left',
+}: {
+  attribution: Attribution | null
+  align?: 'left' | 'center'
+}) {
   const { theme } = useAppTheme()
   if (!attribution) return null
   return (
@@ -76,4 +82,15 @@ export function CoinGeckoAttribution({ attribution, align = 'left' }: { attribut
       </Text>
     </TouchableOpacity>
   )
+}
+
+/** Attribution text and link as the relay serves them (null until loaded or offline). */
+export function useCoinGeckoAttribution() {
+  const [a, setA] = useState<Attribution | null>(null)
+  useEffect(() => {
+    getMeta()
+      .then((m) => setA(m.attribution))
+      .catch(() => setA(null))
+  }, [])
+  return a
 }

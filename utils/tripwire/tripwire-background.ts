@@ -40,7 +40,9 @@ export async function syncBackgroundTask() {
     const anyArmed = (await loadTripwires()).some((t) => t.status === 'armed')
     const registered = await TaskManager.isTaskRegisteredAsync(TRIPWIRE_TASK)
     if (anyArmed && !registered) {
-      await BackgroundTask.registerTaskAsync(TRIPWIRE_TASK, { minimumInterval: TripwireConfig.backgroundIntervalMinutes })
+      await BackgroundTask.registerTaskAsync(TRIPWIRE_TASK, {
+        minimumInterval: TripwireConfig.backgroundIntervalMinutes,
+      })
     } else if (!anyArmed && registered) {
       await BackgroundTask.unregisterTaskAsync(TRIPWIRE_TASK)
     }

@@ -18,6 +18,7 @@ import Svg, { Path, Defs, LinearGradient, Stop, Circle, Line } from 'react-nativ
 import { useAppTheme } from '@/components/theme/theme-context'
 import { radius, typeScale, ThemeTokens } from '@/theme/tokens'
 import { MarketToken } from '@/utils/haptix-prices'
+import { CoinGeckoAttribution, useCoinGeckoAttribution } from '@/components/tripwire/tripwire-chart'
 import { HaptixTokenIcon } from './haptix-icons'
 
 export type ChartTimeframe = '1H' | '1D' | '1W' | '1M' | 'ALL'
@@ -118,6 +119,7 @@ export function HaptixTokenDetailSheet({
   const chartWidth = Math.min(Dimensions.get('window').width - 48, 380)
   const chartHeight = 150
 
+  const cgAttribution = useCoinGeckoAttribution()
   const activeToken = token ?? {
     symbol: 'SOL',
     name: 'Solana',
@@ -126,10 +128,6 @@ export function HaptixTokenDetailSheet({
     change: '+1.05%',
     changePct: 1.05,
     isPositive: true,
-    marketCap: '$70.9 B',
-    volume24h: '$1.6 B',
-    circulatingSupply: '588.1M SOL',
-    allTimeHigh: '$293.31',
   }
 
   const isPositive = activeToken.isPositive
@@ -499,28 +497,25 @@ export function HaptixTokenDetailSheet({
               <View style={styles.statsGrid}>
                 <View style={styles.statItem}>
                   <Text style={[styles.statLabel, { color: theme.textMuted }]}>Market Cap</Text>
-                  <Text style={[styles.statValue, { color: theme.textPrimary }]}>
-                    {activeToken.marketCap || (activeToken.symbol === 'SOL' ? '$70.9 B' : '—')}
-                  </Text>
+                  <Text style={[styles.statValue, { color: theme.textPrimary }]}>{activeToken.marketCap || '—'}</Text>
                 </View>
                 <View style={styles.statItem}>
                   <Text style={[styles.statLabel, { color: theme.textMuted }]}>24h Volume</Text>
-                  <Text style={[styles.statValue, { color: theme.textPrimary }]}>
-                    {activeToken.volume24h || (activeToken.symbol === 'SOL' ? '$1.6 B' : '—')}
-                  </Text>
+                  <Text style={[styles.statValue, { color: theme.textPrimary }]}>{activeToken.volume24h || '—'}</Text>
                 </View>
                 <View style={styles.statItem}>
                   <Text style={[styles.statLabel, { color: theme.textMuted }]}>Circulating Supply</Text>
                   <Text style={[styles.statValue, { color: theme.textPrimary }]}>
-                    {activeToken.circulatingSupply || (activeToken.symbol === 'SOL' ? '588.1M SOL' : '—')}
+                    {activeToken.circulatingSupply || '—'}
                   </Text>
                 </View>
                 <View style={styles.statItem}>
                   <Text style={[styles.statLabel, { color: theme.textMuted }]}>All-Time High</Text>
-                  <Text style={[styles.statValue, { color: theme.textPrimary }]}>
-                    {activeToken.allTimeHigh || (activeToken.symbol === 'SOL' ? '$293.31' : '$1.00')}
-                  </Text>
+                  <Text style={[styles.statValue, { color: theme.textPrimary }]}>{activeToken.allTimeHigh || '—'}</Text>
                 </View>
+              </View>
+              <View style={{ marginTop: 12 }}>
+                <CoinGeckoAttribution attribution={cgAttribution} />
               </View>
             </View>
           </ScrollView>

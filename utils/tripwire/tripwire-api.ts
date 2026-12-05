@@ -36,7 +36,14 @@ export type Safety = {
   symbol?: string
   gtVerified: boolean | null
   liquidityUsd: number
-  pools: { address: string; name: string; reserveUsd: number; createdAt: string; change24hPct: number; volume24hUsd: number }[]
+  pools: {
+    address: string
+    name: string
+    reserveUsd: number
+    createdAt: string
+    change24hPct: number
+    volume24hUsd: number
+  }[]
   verdict: 'ok' | 'caution' | 'danger'
   checks: SafetyCheck[]
   checkedAt: string
@@ -101,10 +108,17 @@ export const getMeta = () => {
   return metaPromise
 }
 
-export const searchCoins = (q: string) => call<{ coins: CoinHit[] }>(`/tw/search?q=${encodeURIComponent(q)}`).then((r) => r.coins)
+export const searchCoins = (q: string) =>
+  call<{ coins: CoinHit[] }>(`/tw/search?q=${encodeURIComponent(q)}`).then((r) => r.coins)
 export const getCoin = (id: string) => call<{ coin: Coin }>(`/tw/coin?id=${encodeURIComponent(id)}`).then((r) => r.coin)
 export const getChart = (id: string, days: number) =>
   call<{ prices: [number, number][] }>(`/tw/chart?id=${encodeURIComponent(id)}&days=${days}`).then((r) => r.prices)
-export const getSafety = (mint: string) => call<{ safety: Safety }>(`/tw/safety?mint=${encodeURIComponent(mint)}`).then((r) => r.safety)
-export const checkTripwires = (tripwires: { id: string; coinId: string; mint?: string | null; kind: TripwireKind; threshold: number }[]) =>
-  call<{ results: CheckResult[]; checkedAt: string }>('/tw/check', { method: 'POST', body: JSON.stringify({ tripwires }) })
+export const getSafety = (mint: string) =>
+  call<{ safety: Safety }>(`/tw/safety?mint=${encodeURIComponent(mint)}`).then((r) => r.safety)
+export const checkTripwires = (
+  tripwires: { id: string; coinId: string; mint?: string | null; kind: TripwireKind; threshold: number }[],
+) =>
+  call<{ results: CheckResult[]; checkedAt: string }>('/tw/check', {
+    method: 'POST',
+    body: JSON.stringify({ tripwires }),
+  })

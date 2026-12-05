@@ -73,9 +73,13 @@ export async function quoteForTripwire(t: Tripwire, signer: string): Promise<Quo
     const units = t.action.usd / inLeg.priceUsd
     amount = BigInt(Math.floor(units * 10 ** inLeg.decimals))
     const bal = await rawBalance(signer, inLeg.mint)
-    if (bal < amount) throw new Error(`Not enough ${inLeg.symbol}: this buy needs ${toUi(amount, inLeg.decimals)} and the wallet has ${toUi(bal, inLeg.decimals)}`)
+    if (bal < amount)
+      throw new Error(
+        `Not enough ${inLeg.symbol}: this buy needs ${toUi(amount, inLeg.decimals)} and the wallet has ${toUi(bal, inLeg.decimals)}`,
+      )
   }
-  if (amount <= 0n) throw new Error(`The connected wallet holds no ${inLeg.symbol} to ${t.action.side === 'sell' ? 'sell' : 'spend'}`)
+  if (amount <= 0n)
+    throw new Error(`The connected wallet holds no ${inLeg.symbol} to ${t.action.side === 'sell' ? 'sell' : 'spend'}`)
 
   const url =
     `${TripwireConfig.jupiterApiUrl}/quote?inputMint=${inLeg.mint}&outputMint=${outLeg.mint}` +
@@ -89,7 +93,9 @@ export async function quoteForTripwire(t: Tripwire, signer: string): Promise<Quo
     inAmountRaw: body.inAmount,
     outAmountRaw: body.outAmount,
     priceImpactPct: Number(body.priceImpactPct || 0) * 100,
-    routeLabels: (body.routePlan || []).map((r: { swapInfo?: { label?: string } }) => r.swapInfo?.label).filter(Boolean),
+    routeLabels: (body.routePlan || [])
+      .map((r: { swapInfo?: { label?: string } }) => r.swapInfo?.label)
+      .filter(Boolean),
     raw: body,
   }
 }
