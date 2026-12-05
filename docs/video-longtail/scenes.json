@@ -1,0 +1,45 @@
+{
+  "_comment": "Long Tail demo, target under 3:00. 'shot' says what phone footage (adb screenrecord) goes under each line.",
+  "scenes": [
+    {
+      "id": "hook",
+      "shot": "CoinGecko SKR page or Tripwire chart: SKR down ~14% in 24h",
+      "voice": "On December fifth, SKR, the Seeker token, fell almost fourteen percent in a day. If you held your airdrop, you found out from a chart, after it happened."
+    },
+    {
+      "id": "inversion",
+      "shot": "Title card: Tripwire. A stop-loss that can't trade without you.",
+      "voice": "Bots could have sold for you, if you gave them your keys. Tripwire is the opposite. A stop-loss that can't trade without you."
+    },
+    {
+      "id": "arm",
+      "shot": "Tripwire tab -> New -> search SKR -> chart with 7-day CoinGecko line -> pick 24h drop, 10% -> Exit 50% -> Arm",
+      "voice": "In Haptix, open the Tripwire tab and search a token. The price, range and chart come from the CoinGecko API, through our relay, so no key ships in the app. Draw a line: here, a ten percent daily drop. Choose the exit: half my SKR, to USDC. Arming signs nothing."
+    },
+    {
+      "id": "trip",
+      "shot": "Lock screen notification arrives, phone buzzes; tap it",
+      "voice": "The relay checks every tripwire against CoinGecko. When the line breaks, the phone buzzes, open or in your pocket, with the exit already prepared."
+    },
+    {
+      "id": "safety",
+      "shot": "Trade sheet: pre-trade check list, verdict chip",
+      "voice": "Before any quote, Tripwire runs a safety check on CoinGecko's on-chain data: trust score, pool liquidity, mint and freeze authority, holder concentration and pool age. If a token fails a blocking check, Tripwire refuses to prepare a buy. Exits are always allowed."
+    },
+    {
+      "id": "sign",
+      "shot": "Quote rows (Jupiter) -> Sign with wallet -> Seed Vault / wallet approval sheet -> approve",
+      "voice": "Jupiter routes the swap for my live balance. I tap once, and my own wallet opens over Mobile Wallet Adapter. Seed Vault on Seeker, or any wallet. Haptix never touches the key. I approve."
+    },
+    {
+      "id": "proof",
+      "shot": "Swap confirmed on mainnet -> Solscan page of the signature",
+      "voice": "Confirmed on Solana mainnet, with the receipt one tap away."
+    },
+    {
+      "id": "close",
+      "shot": "End card: Tripwire in Haptix. Data by CoinGecko. Repo + APK links",
+      "voice": "Tripwire, in Haptix. Your line, CoinGecko's data, your signature. Data provided by CoinGecko."
+    }
+  ]
+}

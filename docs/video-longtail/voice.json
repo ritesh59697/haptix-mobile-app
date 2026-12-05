@@ -1,0 +1,33 @@
+{
+  "_comment": "Narration settings for voice.py. engine: kokoro (local, open source) or elevenlabs (API key only from ELEVENLABS_API_KEY or the file named by ELEVENLABS_ENV_FILE).",
+  "engine": "kokoro",
+  "sampleRate": 48000,
+  "trimThresholdDb": -50,
+  "kokoro": {
+    "repoId": "hexgrad/Kokoro-82M",
+    "voice": "am_michael",
+    "langCode": "a",
+    "speed": 1.0,
+    "nativeRate": 24000,
+    "_pronunciations": "Spoken text only (misaki phonemes); captions and scenes.json stay as written.",
+    "pronunciations": {
+      "Haptix": "h\u02c8\u00e6pt\u026aks",
+      "SKR": "\u02c8\u025bs k\u02c8e\u026a \u02c8\u0251\u0279",
+      "USDC": "j\u02c8u\u02d0 \u02c8\u025bs d\u02c8i\u02d0 s\u02c8i\u02d0"
+    }
+  },
+  "elevenlabs": {
+    "apiBase": "https://api.elevenlabs.io",
+    "voiceId": "cjVigY5qzO86Huf0OWal",
+    "voiceName": "Eric",
+    "modelId": "eleven_multilingual_v2",
+    "outputFormat": "mp3_44100_128",
+    "voiceSettings": {
+      "stability": 0.5,
+      "similarity_boost": 0.75,
+      "style": 0.15,
+      "use_speaker_boost": true,
+      "speed": 1.0
+    }
+  }
+}
