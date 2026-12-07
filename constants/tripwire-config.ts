@@ -29,6 +29,8 @@ export const TripwireConfig = {
   requestTimeoutMs: num(process.env.EXPO_PUBLIC_TRIPWIRE_TIMEOUT_MS, 15000),
   /** Android notification channel id. */
   notificationChannelId: 'tripwire',
+  /** Alert buzz: wait, buzz, pause, buzz, pause, long buzz (ms). */
+  vibrationPatternMs: [0, 120, 80, 120, 80, 360],
   /** MWA dApp identity shown in the wallet's approval sheet. */
   identity: {
     name: 'Haptix Tripwire',

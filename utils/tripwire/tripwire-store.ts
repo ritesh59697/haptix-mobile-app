@@ -96,7 +96,7 @@ export async function ensureNotificationChannel() {
   await Notifications.setNotificationChannelAsync(TripwireConfig.notificationChannelId, {
     name: 'Tripwire alerts',
     importance: Notifications.AndroidImportance.MAX,
-    vibrationPattern: [0, 120, 80, 120, 80, 360],
+    vibrationPattern: [...TripwireConfig.vibrationPatternMs],
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
   })
   channelReady = true
@@ -133,9 +133,10 @@ async function notifyTrip(t: Tripwire, value: number) {
       title: `Tripwire: ${t.symbol}`,
       body: `${describeTrip(t, value)}. Tap to review: ${describeAction(t.action, t.symbol)}. Data by CoinGecko.`,
       data: { tripwireId: t.id },
-      ...(Platform.OS === 'android' ? { channelId: TripwireConfig.notificationChannelId } : {}),
     },
-    trigger: null,
+    // Android routes by the trigger's channel (content.channelId is ignored), so the
+    // alert uses the Tripwire channel's max importance and vibration.
+    trigger: Platform.OS === 'android' ? { channelId: TripwireConfig.notificationChannelId } : null,
   })
 }
 
@@ -175,8 +176,11 @@ export async function runTripwireCheck(): Promise<RunResult> {
 
 export function fmtUsd(v: number) {
   if (!Number.isFinite(v)) return '—'
-  const digits = v >= 1 ? 2 : v >= 0.01 ? 4 : 6
-  return `$${v.toLocaleString('en-US', { minimumFractionDigits: digits > 2 ? 2 : digits, maximumFractionDigits: digits })}`
+  if (Math.abs(v) >= 1) {
+    return `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  }
+  // Sub-dollar tokens (BONK sits near $0.00001): keep 4 significant digits so moves stay visible.
+  return `$${v.toLocaleString('en-US', { maximumSignificantDigits: 4 })}`
 }
 
 export function fmtCompactUsd(v: number) {
