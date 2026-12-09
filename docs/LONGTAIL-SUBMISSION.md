@@ -6,7 +6,7 @@ _Draft. The user submits it on Superteam Earn. Fill in the three links before su
 **One-liner:** A stop-loss that can't trade without you.
 **Repo:** https://github.com/ritesh59697/haptix-mobile-app (branch: feat/longtail-tripwire; APK release: v1.1.0-tripwire)
 **APK:** https://github.com/ritesh59697/haptix-mobile-app/releases/download/v1.1.0-tripwire/haptix-tripwire.apk
-**Demo video (≤ 3 min):** _YouTube/Loom URL_
+**Demo video (≤ 3 min):** https://youtu.be/4ihAKE6sv1E (unlisted, 1:41)
 
 ## What it is
 Tripwire lets you draw a line on any Solana token's CoinGecko data: a 24h drop, a price floor or ceiling, or pool liquidity. When the line breaks, your phone buzzes with the exit already prepared. Before quoting, it runs a pre-trade safety check on CoinGecko on-chain data, and it refuses to prepare buys into tokens that fail a blocking rule. Jupiter routes the swap, and your own wallet (Seed Vault on Seeker, or any MWA wallet) signs it through Mobile Wallet Adapter. Nothing trades without your approval, and no key ever leaves your wallet.
