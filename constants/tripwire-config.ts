@@ -26,6 +26,7 @@ export const TripwireConfig = {
   /** Android WorkManager floor is 15 minutes; asking for less is ignored by the OS. */
   backgroundIntervalMinutes: num(process.env.EXPO_PUBLIC_TRIPWIRE_BG_MINUTES, 15),
   /** Request timeout for relay and Jupiter calls, in ms. */
+  confirmPollMs: num(process.env.EXPO_PUBLIC_TRIPWIRE_CONFIRM_POLL_MS, 1500),
   requestTimeoutMs: num(process.env.EXPO_PUBLIC_TRIPWIRE_TIMEOUT_MS, 15000),
   /** Android notification channel id. */
   notificationChannelId: 'tripwire',

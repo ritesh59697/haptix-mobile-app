@@ -117,16 +117,24 @@ export async function buildSwapTx(q: Quote, signer: string): Promise<VersionedTr
   return VersionedTransaction.deserialize(Buffer.from(body.swapTransaction, 'base64'))
 }
 
-/** Poll the signature until it is confirmed, fails, or `timeoutMs` passes. */
-export async function waitForConfirmation(sig: string, timeoutMs = TripwireConfig.requestTimeoutMs * 4) {
+/**
+ * Poll the signature until it is confirmed, fails, or `timeoutMs` passes. RPC hiccups (rate limits,
+ * a lagging public node) are retried rather than fatal, and history search is on so a swap that
+ * already landed is still found.
+ */
+export async function waitForConfirmation(sig: string, timeoutMs = TripwireConfig.requestTimeoutMs * 8) {
   const conn = tripwireConnection()
   const start = Date.now()
   while (Date.now() - start < timeoutMs) {
-    const { value } = await conn.getSignatureStatuses([sig], { searchTransactionHistory: false })
-    const st = value[0]
-    if (st?.err) throw new Error('The swap landed but failed on-chain')
-    if (st && (st.confirmationStatus === 'confirmed' || st.confirmationStatus === 'finalized')) return
-    await new Promise((r) => setTimeout(r, 1500))
+    try {
+      const { value } = await conn.getSignatureStatuses([sig], { searchTransactionHistory: true })
+      const st = value[0]
+      if (st?.err) throw new Error('The swap landed but failed on-chain')
+      if (st && (st.confirmationStatus === 'confirmed' || st.confirmationStatus === 'finalized')) return
+    } catch (e) {
+      if (e instanceof Error && e.message.startsWith('The swap landed')) throw e
+    }
+    await new Promise((r) => setTimeout(r, TripwireConfig.confirmPollMs))
   }
   throw new Error('Not confirmed yet. Check the explorer link.')
 }
