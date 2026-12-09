@@ -13,8 +13,8 @@
     },
     {
       "id": "arm",
-      "shot": "Tripwire tab -> New -> search SKR -> chart with 7-day CoinGecko line -> pick 24h drop, 10% -> Exit 50% -> Arm",
-      "voice": "In Haptix, open the Tripwire tab and search a token. The price, range and chart come from the CoinGecko API, through our relay, so no key ships in the app. Draw a line: here, a ten percent daily drop. Choose the exit: half my SKR, to USDC. Arming signs nothing."
+      "shot": "Tripwire tab -> New -> search SOL -> chart with 7-day CoinGecko line -> Price above, a hair under current -> Exit 25% -> Arm",
+      "voice": "In Haptix, open the Tripwire tab and search a token. The price, range and chart come from the CoinGecko API, through our relay, so no key ships in the app. Draw a line: for this demo, a price just under SOL's today. Choose the exit: a slice of my SOL, to USDC. Arming signs nothing."
     },
     {
       "id": "trip",
@@ -23,7 +23,7 @@
     },
     {
       "id": "safety",
-      "shot": "Trade sheet: pre-trade check list, verdict chip",
+      "shot": "Trade sheet of a tripped BONK tripwire: pre-trade check list, LOOKS OK chip (SOL is native so the check is shown on a token)",
       "voice": "Before any quote, Tripwire runs a safety check on CoinGecko's on-chain data: trust score, pool liquidity, mint and freeze authority, holder concentration and pool age. If a token fails a blocking check, Tripwire refuses to prepare a buy. Exits are always allowed."
     },
     {
@@ -33,8 +33,8 @@
     },
     {
       "id": "proof",
-      "shot": "Swap confirmed on mainnet -> Solscan page of the signature",
-      "voice": "Confirmed on Solana mainnet, with the receipt one tap away."
+      "shot": "Trade sheet: Swap confirmed on mainnet -> tap the signature -> Solscan page (SUCCESS, Jupiter swap)",
+      "voice": "Confirmed on Solana mainnet, with the receipt one tap away. A real swap: about seven thousandths of a SOL for forty-four cents of USDC, signed in my own wallet."
     },
     {
       "id": "close",

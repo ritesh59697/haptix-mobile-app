@@ -35,10 +35,10 @@ Done, on `feat/longtail-tripwire`:
 
 Blocked on the user:
 - [x] **Relay deploy.** Render's haptix-relay now builds from `feat/longtail-tripwire` (Dec 5). `CG_API_KEY` is set there; `/tw/meta` reports `keyed:true` and `/tw/safety` returns on-chain pool data.
-- [ ] **Phone on adb**, for the device test and the screen recordings for each scene in `docs/video-longtail/scenes.json`.
-- [ ] **Mainnet demo swap:** the user signs it with a small amount.
+- [x] **Device test and recordings (vivo V2321, Dec 9).** Search, arm, trip alert, safety check, Jupiter quote and the MWA swap all work on device. Phantom connects but would not show a signing sheet for the swap (the request cancelled); Solflare signed it. Takes are in `docs/video-longtail/out/footage` (gitignored).
+- [x] **Mainnet demo swap:** 0.007121708 SOL for 0.441008 USDC through Jupiter, signed in Solflare, finalized: https://solscan.io/tx/3jYiHtDTeBiuTVJsKneCgHURq9F7DSPTH1poBj6ZEhLqzQQZaPTCUWuasoECSJrH2PRQzzFmPsx2CNqt1DrbovtL
 - [ ] Rebuild the APK after the relay deploy (the test APK predates commit 13fa8a9), publish a GitHub release, and fill the links in the README and the submission draft.
-- [ ] Assemble the final video from the footage and the narration.
+- [x] Final video assembled (100 s, captions burned in, Whisper-checked): `docs/video-longtail/out/final.mp4` (not uploaded; rebuild with `assemble.py`). Open: upload it and fill the link, publish the APK built from 1d8bcb8 (the release still has the b2d49e6 build).
 - [ ] Not done yet: no Android SDK on this Mac, so builds go through EAS (free queue). The MWA client and walletlib compiled together on EAS without a conflict.
 
 Note: this branch was cut from `feat/spr-hermes-probe`, which is 20 commits ahead of main (unmerged privacy work). A merge to main would carry that work too.

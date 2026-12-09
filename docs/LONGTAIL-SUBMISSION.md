@@ -4,7 +4,7 @@ _Draft. The user submits it on Superteam Earn. Fill in the three links before su
 
 **Project:** Tripwire in Haptix
 **One-liner:** A stop-loss that can't trade without you.
-**Repo:** https://github.com/ritesh59697/haptix-mobile-app (branch/tag: _fill_)
+**Repo:** https://github.com/ritesh59697/haptix-mobile-app (branch: feat/longtail-tripwire; APK release: v1.1.0-tripwire)
 **APK:** https://github.com/ritesh59697/haptix-mobile-app/releases/download/v1.1.0-tripwire/haptix-tripwire.apk
 **Demo video (≤ 3 min):** _YouTube/Loom URL_
 
@@ -23,6 +23,7 @@ Seeker owners holding SKR and other long-tail Solana tokens. On 5 Dec 2026 SKR f
 
 ## How Solana Mobile is used
 - Native Expo / React Native Android app, scaffolded from the Solana Mobile Expo template.
+- Mainnet proof: a live exit swap signed over MWA, finalized: https://solscan.io/tx/3jYiHtDTeBiuTVJsKneCgHURq9F7DSPTH1poBj6ZEhLqzQQZaPTCUWuasoECSJrH2PRQzzFmPsx2CNqt1DrbovtL
 - dApp-side Mobile Wallet Adapter: `transact` → `authorize` on solana:mainnet → `signAndSendTransactions`.
 - Android notifications with a background check, plus haptics when a tripwire trips.
 
