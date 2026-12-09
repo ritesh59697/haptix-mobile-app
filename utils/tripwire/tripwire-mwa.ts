@@ -51,11 +51,15 @@ const toBase58 = (b64: string) => new PublicKey(Buffer.from(b64, 'base64')).toBa
 type Wallet = Parameters<Parameters<MwaModule['transact']>[0]>[0]
 
 async function authorize(wallet: Wallet, prev: SignerSession | null): Promise<SignerSession> {
-  const res = await wallet.authorize({
-    chain: TripwireConfig.chain,
-    identity: { ...TripwireConfig.identity },
-    ...(prev ? { auth_token: prev.authToken } : {}),
-  })
+  const request = (token?: string) =>
+    wallet.authorize({
+      chain: TripwireConfig.chain,
+      identity: { ...TripwireConfig.identity },
+      ...(token ? { auth_token: token } : {}),
+    })
+  // Some wallets (Phantom on Android) refuse to re-authorize from a stored token with
+  // "authorization request failed". Fall back to a fresh authorization in the same session.
+  const res = prev ? await request(prev.authToken).catch(() => request()) : await request()
   const acct = res.accounts[0]
   const session: SignerSession = {
     address: toBase58(acct.address),
