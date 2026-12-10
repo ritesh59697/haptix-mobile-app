@@ -1,4 +1,6 @@
 import '../polyfill'
+// Defines the Tripwire background task before the OS can wake the runtime for it.
+import '@/utils/tripwire/tripwire-background'
 import { PortalHost } from '@rn-primitives/portal'
 import { useFonts } from 'expo-font'
 import { Stack, useSegments, useRouter } from 'expo-router'

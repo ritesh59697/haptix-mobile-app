@@ -496,6 +496,21 @@ export const DockHomeIcon = Wallet2Bold
 export const DockAgentIcon = CpuChipBold
 export const DockActivityIcon = ActivityBold
 export const DockSecurityIcon = ShieldSecurityBold
+
+/**
+ * Tripwire mark: a taut wire with one sharp notch where the price broke through.
+ * Used for: Dock Tripwire tab (Long Tail hackathon feature).
+ */
+export function DockTripwireIcon({ size = 24, color = '#FFFFFF' }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M16.19 2H7.81C4.17 2 2 4.17 2 7.81V16.18C2 19.83 4.17 22 7.81 22H16.18C19.82 22 21.99 19.83 21.99 16.19V7.81C22 4.17 19.83 2 16.19 2ZM18 11.25H15.46L13.67 15.33C13.55 15.6 13.28 15.78 12.98 15.78H12.96C12.65 15.77 12.38 15.58 12.27 15.29L10.4 10.4L9.68 11.33C9.54 11.5 9.32 11.6 9.09 11.6H6C5.59 11.6 5.25 11.26 5.25 10.85C5.25 10.44 5.59 10.1 6 10.1H8.73L10.06 8.38C10.23 8.17 10.5 8.06 10.77 8.1C11.04 8.14 11.26 8.32 11.36 8.58L13.04 12.99L14.31 10.2C14.43 9.93 14.7 9.75 15 9.75H18C18.41 9.75 18.75 10.09 18.75 10.5C18.75 10.91 18.41 11.25 18 11.25Z"
+        fill={color}
+      />
+    </Svg>
+  )
+}
 export const DockMarketsIcon = ActivityBold
 export const DockSwapIcon = Refresh2Bold
 

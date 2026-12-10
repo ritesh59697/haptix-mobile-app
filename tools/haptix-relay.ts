@@ -3,6 +3,9 @@ import fs from 'fs'
 import path from 'path'
 import { exec } from 'child_process'
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { handleTripwire } = require('./tripwire/tripwire-relay')
+
 const VAULT_HTML_PATH = path.join(__dirname, '../public/vault.html')
 
 interface PendingTx {
@@ -54,6 +57,9 @@ const server = http.createServer((req, res) => {
   }
 
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`)
+
+  // Tripwire (Long Tail, Dec 2026): CoinGecko proxy + alert checks, see tools/tripwire/.
+  if (handleTripwire(req, res, url)) return
 
   // Serve vault.html directly if requested
   if (

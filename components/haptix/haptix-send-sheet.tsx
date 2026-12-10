@@ -137,6 +137,11 @@ export interface HaptixSendSheetProps {
    * the record to Activity, so the sheet owns neither of those.
    */
   onTransferSent: (record: TransactionRecord) => Promise<void> | void
+  /**
+   * Fills the form when the sheet opens, for flows that send to a known address (the
+   * private pocket's top-up). The user still reviews and approves with passkeys as usual.
+   */
+  prefill?: { recipient: string; amountSol: string } | null
 }
 
 /**
@@ -170,6 +175,7 @@ export function HaptixSendSheet({
   solPriceUsd,
   transactions,
   onTransferSent,
+  prefill = null,
 }: HaptixSendSheetProps) {
   const insets = useSafeAreaInsets()
   const { theme, isDark } = useAppTheme()
@@ -275,6 +281,12 @@ export function HaptixSendSheet({
   // open, while it is hidden -- a sheet dismissed on a half-typed address used to come
   // back shouting that error in the first frame of the next slide-in. The amount is
   // deliberately left alone: re-sending the same size is the common case.
+  useEffect(() => {
+    if (!visible || !prefill) return
+    setSendRecipient(prefill.recipient)
+    setSendAmountText(prefill.amountSol)
+  }, [visible, prefill])
+
   useEffect(() => {
     if (visible) return
     panY.setValue(0)

@@ -1,7 +1,7 @@
 # Private Send with Helius Privacy Rings: Plan
 
-Status: draft plan, nothing built yet. Target: a devnet demo of Haptix sending SOL with the amount hidden.
-Written 2026-11-22 against `@heliuslabs/spr@0.9.0-alpha` and the Haptix `main` branch at `7726528`.
+Status: Phase 0 in progress. The quorum fix and the Node devnet spike are merged; the Hermes import test (section 3.2) is next. Target: a devnet demo of Haptix sending SOL with the amount hidden.
+Written 2026-11-22 against `@heliuslabs/spr@0.9.0-alpha` and the Haptix `main` branch at `7726528`. Updated 2026-11-26 at `144adc6`.
 
 ---
 
@@ -123,6 +123,52 @@ To reproduce: put `HAPTIX_SPR_DEVNET_INDEXER_URL` and `HAPTIX_SPR_DEVNET_PROVER_
 
 **Next:** step 3.2, the Hermes import test. That's the real go/no-go, and it needs a dev build on a phone.
 
+### 3.2 Hermes probe (built 2026-11-27, run on a phone 2026-11-29): NO-GO on stock Hermes
+
+- **Where:** Settings → "Privacy Rings probe (dev)", visible only with `EXPO_PUBLIC_HAPTIX_DEV_MODE=true`. The screen runs `utils/spr-probe.ts`: a capability report, then import, `initializePoseidon()`, kit's WebCrypto signer (info only), key derivation, client + `attestProver()`, and the funded register → deposit → private transfer → return loop. Each step records pass/fail, time and the redacted error chain. "Copy report" puts the result on the clipboard.
+- **Independent of kit's WebCrypto:** the probe signs SDK transactions with noble ed25519, and attestation still runs if WASM fails, so one run on the phone gives a verdict on each piece separately.
+- **The probe itself is checked:** `npx -y tsx tools/spr-probe-node.ts` runs the same code under Node and passes 19/19 on devnet (about 0.005 SOL). A failure on the phone therefore comes from Hermes, not from the probe.
+- **Found while bundling:** `@lightprotocol/hasher.rs` uses `import.meta`, which Hermes can't parse, so the whole Android bundle failed to build. `babel.config.js` now turns on babel-preset-expo's `unstable_transformImportMeta`, and the bundle builds (16 MB Hermes bytecode).
+- **Result (2026-11-29, Hermes 0.14.1, EAS development build on the user's Android phone): NO-GO, 4 passed, 3 failed.**
+  - **Passed:** all four imports (`@heliuslabs/spr` took about 4.5 s to evaluate).
+  - **Failed:** `initializePoseidon()` with `Property 'WebAssembly' doesn't exist`. This is the hard blocker: every shielded operation needs the hasher.
+  - **Failed (info only):** kit's WebCrypto signer, `No key generation implementation could be found`. The probe signs with noble, so this doesn't block anything.
+  - **Failed:** `new SprClient()`, reported as `CLIENT_INVALID_CONFIG {"field":"apiKey"}`. The label is misleading: the SDK tags any indexer-setup error with that field whenever an API key is passed (`client/client.js`). The underlying error wasn't printed (it showed as `[object Object]`). The likely cause is React Native's minimal `URL`: the SDK's transport (`services/transport.js`) assigns `url.search` and `url.pathname`, and React Native only implements getters for those. To confirm, print the error's `facts` on the next run, or retry with a WHATWG `URL` polyfill.
+  - **Missing globals, from the capability report:** `WebAssembly`, `crypto.subtle` and `AbortSignal.timeout`. The SDK needs `subtle` for prover attestation: its HPKE encryption goes through `@hpke/core`, which uses WebCrypto. The SDK doesn't call `AbortSignal.timeout` itself. Present: `crypto.getRandomValues`, `TextEncoder`/`TextDecoder`, `atob`, `structuredClone`, `fetch`, `WebSocket`, `URL` (partial), `BigInt`.
+- **What this means:** to run the SDK directly on Hermes it would need at least three polyfills stacked together: WASM, WebCrypto `subtle` and a WHATWG `URL`. Any one could break with the next alpha release. A hidden WebView provides all three natively (Android System WebView is Chromium), so it moves to first choice in section 3.3.
+- **Also found and fixed while building:** `modules/haptix-mwa` had never compiled against its pinned walletlib 2.0.8, so every Android build failed in `:haptix-mwa:compileDebugKotlin`. It is fixed on this branch (`ba3a9c2`); `main` still has the bug until this branch or a cherry-pick lands.
+- **Keep this branch off `main` until the go/no-go**, so the alpha SDK stays out of shipped builds.
+
+### 3.3 Fallback 1, hidden WebView: GO on the phone (2026-11-29)
+
+**The SDK runs inside Haptix on Android when it runs in a hidden WebView instead of Hermes.** Same probe code, same phone, 20/20 on devnet.
+
+- **How:** `tools/spr-webview/` bundles `runSprProbe` and the SDK into one HTML page (esbuild, about 6.9 MB, generated on `npm install` and gitignored). The probe screen's **Hidden WebView** mode loads it in a 1×1 transparent `react-native-webview` with base URL `https://spr-probe.haptix.invalid/`. That base URL gives the page a secure context, which `crypto.subtle` requires. Config, including the devnet funder key, is injected at runtime and results come back over `postMessage`. No new native build was needed, because `react-native-webview` was already in the app.
+- **Phone:** Android 15 (V2321), Android System WebView Chrome 158, page origin `https://spr-probe.haptix.invalid`, `isSecureContext=true`.
+- **All capabilities Hermes lacked are present:** `WebAssembly`, `crypto.subtle` with X25519, and a full `URL`.
+- **Timings on the phone:**
+
+| Step                                  | Time       | Tx size   |
+| ------------------------------------- | ---------- | --------- |
+| SDK import                            | 75 ms      | -         |
+| `initializePoseidon()`                | 40 ms      | -         |
+| Key derivation (two owners)           | 164 ms     | -         |
+| `attestProver()`                      | ~2.0 s     | -         |
+| Register                              | ~1.9-2.2 s | 317 bytes |
+| Deposit                               | ~3.2 s     | 362 bytes |
+| Private transfer (incl. remote proof) | ~4.9 s     | 900 bytes |
+| Withdraw (incl. remote proof)         | ~2.1-2.8 s | 944 bytes |
+| Sync to discover inbound              | ~4.0 s     | -         |
+
+- **Cost:** about 0.005 devnet SOL per full run, with funds returned.
+- **Private transfer signature (devnet):** `2h5vvnQ2gMtGNLxtho2M5fCqYHioLLX87GDGYTeJAhmEAWbgqQFDb5A4wYYQxsY2V7N66dzpJg3ypZvf5ZoaTRWx`
+- **Also passed in desktop Chromium** (20/20), which shows the WebView path isn't specific to one phone.
+- **Decision:** Phase 1 runs the SDK in a WebView. Hermes keeps the UI and the passkey vault. Fallbacks 2 and 3 aren't needed.
+- **Open questions for Phase 1:**
+  - **Key location:** the private ed25519 key should stay in SecureStore on the React Native side, with only the signing request crossing the bridge. The bridge must never carry the raw seed.
+  - **Page size and load time:** the page is 6.9 MB. Trim it (drop the unused WASM variant) and measure a cold start on a low-end phone.
+  - **Where the page lives:** it's inlined in the JS bundle now. For release, ship it as an asset or a cached file instead.
+
 ---
 
 ## 4. Phase 1: private balance (no program change)
@@ -131,8 +177,50 @@ To reproduce: put `HAPTIX_SPR_DEVNET_INDEXER_URL` and `HAPTIX_SPR_DEVNET_PROVER_
 
 - New file `utils/haptix-private-key.ts`: generate an ed25519 keypair on first use and store the secret in **SecureStore with biometric-gated access** (`requireAuthentication`).
 - Derive the shielded keypair with `ShieldedKeypair.fromKeypair`. Keep the derivation signature only in memory and never log it.
-- **Don't reuse the guardian-key pattern.** The guardian secret is currently saved as plaintext hex in AsyncStorage (`app/sign-in.tsx:664-670`). That's a separate bug worth fixing (section 8).
+- **Follow the guardian-key pattern in `utils/haptix-auto-guardian.ts`** (fixed in `144adc6`, section 8): SecureStore only, no AsyncStorage fallback, saving throws instead of degrading, and revealing the secret is gated by biometrics. The store is built with injectable backends, so the same shape can be tested without a device.
 - Backup and recovery: the guardian flow can't recover this key. Phase 1 needs at least an explicit "export private key" screen and a warning. Proper recovery is part of Phase 2.
+
+### 4.1.1 Key split between the app and the WebView (checked on devnet, 2026-12-01)
+
+`tools/spr-checks/split-keys-check.mts` passes 5/5 on devnet:
+
+- **Same address:** `LocalKeys.fromDerivationSeed({ solanaPublicKey, derivationSeed })` gives the same shielded address as `ShieldedKeypair.fromKeypair`, and it decrypts the balance. The seed is the owner's ed25519 signature over `ed25519DerivationMessage(publicKey)`, an off-chain-message envelope with `TSPP/derive/v1`. So **the WebView gets only the derivation seed, and the app keeps the ed25519 key** in SecureStore.
+- **The seed alone can't spend:** transfers and withdrawals built with a different fee payer still list the owner as a required signer. A leaked derivation seed exposes balances and history, but it can't move funds.
+- **What the app can check before it signs.** The app can't run the SDK, but it can decode the transaction. Every Ring transaction is v1, with no lookup tables. Its programs are only the registry (`regy3WA…`) and the ring (`ring1Ga…`), read from the SDK's `addresses` export, which imports fine under Hermes. Its required signers are the pocket key, plus the fee payer if that's a different account.
+- **What the app can't check:** the private transfer's recipient and amount don't appear in the transaction. The app can't confirm them before signing, so it trusts the page's bundled SDK for both. **The private-balance cap is what bounds the loss**, which is one more reason to keep it. Plan 4.3's "amount matches the confirm screen" holds only for deposit and withdrawal amounts the app chose itself.
+- **The signer gets two entry points:**
+  - `deriveSeed()` signs only the derivation message, which the app builds itself.
+  - `signTransaction(bytes)` refuses any derivation-shaped message, anything that isn't a v1 transaction for the allowed programs, and any transaction that needs a signer other than the pocket key.
+
+### 4.1.2 App-side pocket: GO on the phone (2026-12-02)
+
+The dev "Run pocket test" (`components/haptix/private-pocket-dev-test.tsx`) passed on the same Android phone in 36 s. It used the real `PrivatePocketProvider`: the pocket key in SecureStore, fingerprint prompts, the pre-sign policy running under Hermes, and the WebView holding only the derivation seed.
+
+| Step                                                    | Time   |
+| ------------------------------------------------------- | ------ |
+| Start: key, fingerprint, WebView, init                  | 8.0 s  |
+| Fund the pocket from the dev funder                     | 2.8 s  |
+| Register, signed in the app                             | 4.4 s  |
+| Deposit, cap enforced, signed in the app                | 8.3 s  |
+| Sync                                                    | 1.3 s  |
+| Withdraw to the funder, remote proof, signed in the app | 10.8 s |
+
+- **Pocket:** `71ED1WvEuu8BQcAhpHALWP7QNzJUsXmNhfmHEXnghgwm`. The deposit and withdraw times include the time spent approving the fingerprint prompts.
+- **Still missing for Phase 1:**
+  - **Screens:** the Private balance card, the private send screen, the registered badge, and the export-key screen with a warning. Export must exist before the top-up flow ships.
+  - **Top-up from the vault:** a vault `execute_transfer` to the pocket, then a deposit.
+  - **Activity rows** for private transactions.
+
+### 4.1.3 Private balance card on the phone (2026-12-02)
+
+The home-screen card (`components/haptix/private-balance-card.tsx`) works on the phone, with the export screen alongside it:
+
+- **Unlock (fingerprint):** works.
+- **Deposit:** 0.001 SOL moved into the private balance.
+- **Send privately to an unregistered address:** refused with a plain explanation (`WALLET_RECIPIENT_NOT_REGISTERED`).
+- **Move to vault:** withdrew to the vault PDA `AyCrp5…KdXC`. On-chain, the vault received exactly 1,000,000 lamports (tx `5M9nNAsv…`, no error), and the pocket paid a 10,000-lamport fee. **So a PDA can receive a Ring withdrawal.**
+- **Vault top-up (`0d4c7d2`) works on the phone:** the passkey-approved vault send goes to the pocket, then an automatic private deposit follows. Move to vault now refreshes the vault balance.
+- **Still to do:** a private send to a registered recipient from the card, and activity rows.
 
 ### 4.2 Flows
 
@@ -172,7 +260,7 @@ Ring transactions skip `utils/haptix-wysiwys.ts`, because they aren't passkey pa
 
 ## 5. Prerequisite fix
 
-**Done 2026-11-22 (uncommitted).** The send sheet used to ignore the rolling 24h window (`windowStart`/`windowSpent`) and only compare the single amount with the threshold, so the chain could reject a one-passkey send with `QuorumRequired`.
+**Done 2026-11-22, merged in `2d22ae9`.** The send sheet used to ignore the rolling 24h window (`windowStart`/`windowSpent`) and only compare the single amount with the threshold, so the chain could reject a one-passkey send with `QuorumRequired`.
 
 - `utils/haptix-spend-window.ts` now copies the program's rule (single amount **or** rolling 24h total over the on-chain threshold).
 - The send sheet uses it with the wallet's on-chain state, judged at the chain's clock, for both the "1 passkey / 2 passkeys" label and the actual signing.
@@ -202,7 +290,7 @@ This is a much stronger message to Mert or @HeliusPrivacy than a general request
 
 ## 8. Out of scope here, but found while planning
 
-- **Guardian secret in plaintext AsyncStorage** (`app/sign-in.tsx:664-670`, `haptix-account-switcher-sheet.tsx:385-390`). It should move to SecureStore. This is a real security issue and is independent of this feature. A fix is ready on its own branch (`claude/reverent-shannon-1f2e67`), not yet committed or merged.
+- ~~**Guardian secret in plaintext AsyncStorage**~~ (`app/sign-in.tsx`, `haptix-account-switcher-sheet.tsx`). **Fixed 2026-11-26, merged in `144adc6`.** The secret now lives in SecureStore (`utils/haptix-auto-guardian.ts`); existing wallets migrate on first read, and the AsyncStorage copy is deleted only after the secure copy reads back identical. Showing or copying it in Settings → Recovery needs biometrics. `tests/auto-guardian-storage.test.ts` has 28 checks.
 - **The MWA module is not wired into the app.** `modules/haptix-mwa` exists, but no app code calls it, and it is devnet-only and sign-messages-only. Don't claim "ships MWA" in grant applications until it's connected.
 - **Mainnet:** needs a production fee payer (the funder is dev-only), the program deployed to mainnet, and an audit. These aren't part of this plan.
 
@@ -210,16 +298,16 @@ This is a much stronger message to Mert or @HeliusPrivacy than a general request
 
 ## 9. Order of work
 
-| #   | Step                                                           | Done when                                                |
-| --- | -------------------------------------------------------------- | -------------------------------------------------------- |
-| 1   | ~~Fix the `windowSpent` quorum check (section 5)~~ done        | single-passkey sends never hit `QuorumRequired`          |
-| 2   | ~~Node devnet spike (section 3.1)~~ done, 13/13                | register, deposit, transfer, withdraw all pass on devnet |
-| 3   | Hermes import test, then fallbacks (sections 3.2-3.3)          | go/no-go recorded                                        |
-| 4   | Private key storage and derivation (section 4.1)               | key in biometric SecureStore, no plaintext anywhere      |
-| 5   | Top up, send, withdraw, balance (section 4.2)                  | full loop from the app on devnet                         |
-| 6   | Ring display-check and recipient badge (section 4.3)           | mismatch or unregistered recipient blocks or warns       |
-| 7   | UI and copy (section 4.4)                                      | demo video recorded                                      |
-| 8   | Post the demo publicly, then ask Helius the section 7 question | —                                                        |
-| 9   | Phase 2 checks (section 6)                                     | decided with Helius's answer                             |
+| #   | Step                                                                                                                       | Done when                                                   |
+| --- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| 1   | ~~Fix the `windowSpent` quorum check (section 5)~~ done                                                                    | single-passkey sends never hit `QuorumRequired`             |
+| 2   | ~~Node devnet spike (section 3.1)~~ done, 13/13                                                                            | register, deposit, transfer, withdraw all pass on devnet    |
+| 3   | ~~Hermes import test, then fallbacks (sections 3.2-3.3)~~ GO via WebView                                                   | go/no-go recorded                                           |
+| 4   | ~~Private key storage and derivation (section 4.1)~~ done: key store `bc1b644`, WebView bridge `2042b21` (9/9 in Chromium) | key in SecureStore behind biometrics, no plaintext anywhere |
+| 5   | Top up, send, withdraw, balance (section 4.2)                                                                              | full loop from the app on devnet                            |
+| 6   | Ring display-check and recipient badge (section 4.3)                                                                       | mismatch or unregistered recipient blocks or warns          |
+| 7   | UI and copy (section 4.4)                                                                                                  | demo video recorded                                         |
+| 8   | Post the demo publicly, then ask Helius the section 7 question                                                             | —                                                           |
+| 9   | Phase 2 checks (section 6)                                                                                                 | decided with Helius's answer                                |
 
 Sources: [Helius Privacy docs](https://www.helius.dev/docs/privacy), [Introducing Solana Privacy Rings](https://www.helius.dev/blog/solana-privacy-rings), the `@heliuslabs/spr@0.9.0-alpha` package source, and on-chain account checks on 2026-11-22.

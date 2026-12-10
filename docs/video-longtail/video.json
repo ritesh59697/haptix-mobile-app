@@ -1,0 +1,96 @@
+{
+  "_comment": "Layout and caption settings for assemble.py. Colours come from brand/tokens.css.",
+  "canvas": {
+    "w": 1920,
+    "h": 1080,
+    "fps": 30
+  },
+  "scenePadSeconds": 0.5,
+  "whisperModel": "small",
+  "logo": "public/haptix-new-logo.png",
+  "watermark": "HAPTIX TRIPWIRE",
+  "attribution": "Data provided by CoinGecko",
+  "fonts": {
+    "sans": "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+    "mono": "/System/Library/Fonts/Menlo.ttc"
+  },
+  "phone": {
+    "x": 330,
+    "y": 60,
+    "w": 432,
+    "h": 960
+  },
+  "captions": {
+    "x": 840,
+    "y": 380,
+    "boxW": 1000,
+    "px": 58,
+    "padX": 44,
+    "padY": 30,
+    "wordGap": 26,
+    "radius": 36,
+    "minWords": 4,
+    "maxWords": 8
+  },
+  "cards": {
+    "inversion": {
+      "title": "Tripwire",
+      "sub": "A stop-loss that can't\ntrade without you.",
+      "mono": "in Haptix"
+    },
+    "close": {
+      "title": "Tripwire",
+      "sub": "Your line.\nCoinGecko's data.\nYour signature.",
+      "mono": "github.com/ritesh59697/haptix-mobile-app"
+    }
+  },
+  "clips": {
+    "hook": [
+      {
+        "src": "hook",
+        "ss": 2.5,
+        "to": 13.5
+      }
+    ],
+    "arm": [
+      {
+        "src": "armtrip",
+        "ss": 1.0,
+        "to": 25.2
+      }
+    ],
+    "trip": [
+      {
+        "src": "armtrip",
+        "ss": 25.3,
+        "to": 29.7
+      },
+      {
+        "src": "sign",
+        "ss": 0.0,
+        "to": 2.6
+      }
+    ],
+    "safety": [
+      {
+        "src": "safety",
+        "ss": 0.5,
+        "to": 22.0
+      }
+    ],
+    "sign": [
+      {
+        "src": "sign",
+        "ss": 1.0,
+        "to": 25.0
+      }
+    ],
+    "proof": [
+      {
+        "src": "proof",
+        "ss": 1.0,
+        "to": 17.0
+      }
+    ]
+  }
+}
