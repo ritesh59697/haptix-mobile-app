@@ -883,6 +883,15 @@
 
 
     /* Section 7: Supported Devices */
+    /* Tripwire (Long Tail): reuses the proof strip, with a shot class that keeps the capture's own ratio. */
+    .proof-shot.tw-shot { aspect-ratio: auto; object-fit: contain; }
+    .tw-links { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 44px; }
+    .tw-links a {
+      font-size: 14px; font-weight: 600; text-decoration: none;
+      color: #0071e3; border: 1px solid rgba(0, 113, 227, 0.3);
+      border-radius: 999px; padding: 10px 18px;
+    }
+    .tw-links a:hover { background: rgba(0, 113, 227, 0.07); }
     /* Devnet proof strip: real captures, shown as evidence rather than explanation. */
     .proof-section {
       padding: 92px 0 104px;
@@ -1670,6 +1679,41 @@
           </video>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4a: TRIPWIRE (LIGHT) - new for the CoinGecko x Superteam Long Tail hackathon -->
+  <div class="section-light proof-section" id="tripwire">
+    <div class="container">
+      <span class="proof-eyebrow"><span class="proof-dot"></span>New &middot; Tripwire</span>
+      <h2>A stop-loss that can't trade without you.</h2>
+      <p class="proof-sub">Draw a line on any Solana token's CoinGecko data. When it breaks, your phone buzzes with the exit swap already routed through Jupiter. A safety check runs first, and your own wallet signs it over Mobile Wallet Adapter. No key ever leaves your wallet.</p>
+
+      <div class="proof-grid">
+        <figure class="proof-item">
+          <img class="proof-shot tw-shot" src="assets/tripwire-2-arm.webp" width="680" height="1511" loading="lazy" decoding="async"
+            alt="The Tripwire sheet: Solana at $62.23 with its 7-day CoinGecko chart, a price line drawn at $62.04, and an exit of 25 percent of the SOL to USDC.">
+          <figcaption class="proof-cap"><b>Draw the line</b>Suggested from today's CoinGecko range, never a fixed number.</figcaption>
+        </figure>
+        <figure class="proof-item">
+          <img class="proof-shot tw-shot" src="assets/tripwire-3-safety.webp" width="680" height="1511" loading="lazy" decoding="async"
+            alt="A tripped tripwire: the pre-trade check reads Looks OK with a trust score of 90 out of 100, no mint or freeze authority, and a Jupiter quote for the exit.">
+          <figcaption class="proof-cap"><b>Check before you trade</b>CoinGecko on-chain data: trust score, mint and freeze authority, holders.</figcaption>
+        </figure>
+        <figure class="proof-item">
+          <img class="proof-shot tw-shot" src="assets/tripwire-4-confirmed.webp" width="680" height="1511" loading="lazy" decoding="async"
+            alt="Swap confirmed on mainnet, with the transaction signature shown and a link to the explorer.">
+          <figcaption class="proof-cap"><b>Signed in your wallet</b>A real Solana mainnet swap, confirmed.</figcaption>
+        </figure>
+      </div>
+
+      <div class="tw-links">
+        <a href="https://youtu.be/4ihAKE6sv1E" target="_blank" rel="noopener noreferrer">Watch the demo</a>
+        <a href="https://github.com/ritesh59697/haptix-mobile-app/releases/download/v1.1.0-tripwire/haptix-tripwire.apk" rel="noopener noreferrer">Download the Tripwire APK</a>
+        <a href="https://solscan.io/tx/3jYiHtDTeBiuTVJsKneCgHURq9F7DSPTH1poBj6ZEhLqzQQZaPTCUWuasoECSJrH2PRQzzFmPsx2CNqt1DrbovtL" target="_blank" rel="noopener noreferrer">Mainnet swap on Solscan</a>
+        <a href="https://github.com/ritesh59697/haptix-mobile-app/tree/feat/longtail-tripwire" target="_blank" rel="noopener noreferrer">Code</a>
+      </div>
+      <p class="proof-sub" style="margin: 28px auto 0; font-size: 13px;">Data provided by <a href="https://www.coingecko.com" target="_blank" rel="noopener noreferrer">CoinGecko</a>. Built for the CoinGecko API &times; Superteam Long Tail hackathon.</p>
     </div>
   </div>
 

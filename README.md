@@ -42,8 +42,16 @@ Tripwire is a **new, separate feature built from 1 Dec 2026**. It lives in its o
 |                          |                                                                                                                         |
 | :----------------------- | :---------------------------------------------------------------------------------------------------------------------- |
 | **APK**                  | [haptix-tripwire.apk (v1.1.0-tripwire)](https://github.com/ritesh59697/haptix-mobile-app/releases/download/v1.1.0-tripwire/haptix-tripwire.apk)                                                                                      |
-| **Demo video (≤ 3 min)** | _added at submission_                                                                                                   |
+| **Demo video (≤ 3 min)** | [youtu.be/4ihAKE6sv1E](https://youtu.be/4ihAKE6sv1E)                                                                    |
 | **Built from 1 Dec**     | `tools/tripwire/` (relay), `utils/tripwire/`, `components/tripwire/`, `constants/tripwire-config.ts`, Tripwire dock tab |
+
+
+<p align="center">
+  <img src="docs/assets/longtail/tripwire-1-search.png" width="23%" alt="Search a token (CoinGecko search)" />
+  <img src="docs/assets/longtail/tripwire-2-arm.png" width="23%" alt="Draw the line on the CoinGecko chart and choose the exit" />
+  <img src="docs/assets/longtail/tripwire-3-safety.png" width="23%" alt="Tripped: pre-trade safety check and Jupiter quote" />
+  <img src="docs/assets/longtail/tripwire-4-confirmed.png" width="23%" alt="Swap confirmed on mainnet" />
+</p>
 
 ### How it works
 
