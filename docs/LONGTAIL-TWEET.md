@@ -28,5 +28,5 @@ CoinGecko data drives everything: search, live price, 24h chart, liquidity and t
 Real mainnet swap, finalized: https://solscan.io/tx/3jYiHtDTeBiuTVJsKneCgHURq9F7DSPTH1poBj6ZEhLqzQQZaPTCUWuasoECSJrH2PRQzzFmPsx2CNqt1DrbovtL
 
 Demo: https://youtu.be/4ihAKE6sv1E
-Code: https://github.com/ritesh59697/haptix-mobile-app/tree/feat/longtail-tripwire
+Code: https://github.com/ritesh59697/haptix-mobile-app
 APK: https://github.com/ritesh59697/haptix-mobile-app/releases/tag/v1.1.0-tripwire

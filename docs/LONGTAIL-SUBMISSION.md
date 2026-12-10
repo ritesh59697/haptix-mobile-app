@@ -4,7 +4,7 @@ _Draft. The user submits it on Superteam Earn. Fill in the three links before su
 
 **Project:** Tripwire in Haptix
 **One-liner:** A stop-loss that can't trade without you.
-**Repo:** https://github.com/ritesh59697/haptix-mobile-app (branch: feat/longtail-tripwire; APK release: v1.1.0-tripwire)
+**Repo:** https://github.com/ritesh59697/haptix-mobile-app (APK release: v1.1.0-tripwire)
 **APK:** https://github.com/ritesh59697/haptix-mobile-app/releases/download/v1.1.0-tripwire/haptix-tripwire.apk
 **Demo video (≤ 3 min):** https://youtu.be/4ihAKE6sv1E (unlisted, 1:41)
 
