@@ -151,7 +151,11 @@ async function searchCoins(q) {
 }
 
 async function getChart(id, days) {
-  const res = await cgGet(BASE, `/coins/${enc(id)}/market_chart?vs_currency=${enc(CG.vsCurrency)}&days=${days}`, 'chart')
+  const res = await cgGet(
+    BASE,
+    `/coins/${enc(id)}/market_chart?vs_currency=${enc(CG.vsCurrency)}&days=${days}`,
+    'chart',
+  )
   return { prices: res.prices || [] }
 }
 
@@ -178,20 +182,50 @@ function scoreSafety(info, pools) {
   const add = (id, label, pass, detail, severity) => checks.push({ id, label, pass, detail, severity })
 
   const gt = info.gt_score
-  add('gt_score', 'GeckoTerminal trust score', gt != null && gt >= S.minGtScore, gt != null ? `${gt.toFixed(0)} / 100` : 'not rated', 'warn')
-  add('liquidity', 'Liquidity in top pools', pools.liquidityUsd >= S.minLiquidityUsd, `$${Math.round(pools.liquidityUsd).toLocaleString('en-US')}`, 'block')
-  add('mint_authority', 'Supply can be minted', info.mint_authority === 'no', `mint authority: ${info.mint_authority ?? 'unknown'}`, 'warn')
-  add('freeze_authority', 'Your tokens can be frozen', info.freeze_authority === 'no', `freeze authority: ${info.freeze_authority ?? 'unknown'}`, 'block')
+  add(
+    'gt_score',
+    'GeckoTerminal trust score',
+    gt != null && gt >= S.minGtScore,
+    gt != null ? `${gt.toFixed(0)} / 100` : 'not rated',
+    'warn',
+  )
+  add(
+    'liquidity',
+    'Liquidity in top pools',
+    pools.liquidityUsd >= S.minLiquidityUsd,
+    `$${Math.round(pools.liquidityUsd).toLocaleString('en-US')}`,
+    'block',
+  )
+  add(
+    'mint_authority',
+    'Supply can be minted',
+    info.mint_authority === 'no',
+    `mint authority: ${info.mint_authority ?? 'unknown'}`,
+    'warn',
+  )
+  add(
+    'freeze_authority',
+    'Your tokens can be frozen',
+    info.freeze_authority === 'no',
+    `freeze authority: ${info.freeze_authority ?? 'unknown'}`,
+    'block',
+  )
   add('honeypot', 'Honeypot flag', info.is_honeypot !== 'yes', `honeypot: ${info.is_honeypot ?? 'unknown'}`, 'block')
 
   const holders = info.holders || {}
   const top10 = Number((holders.distribution_percentage || {}).top_10)
-  if (Number.isFinite(top10)) add('top10', 'Top 10 wallets hold', top10 <= S.maxTop10HolderPct, `${top10.toFixed(1)}%`, 'warn')
-  if (holders.count != null) add('holders', 'Holder count', holders.count >= S.minHolderCount, holders.count.toLocaleString('en-US'), 'warn')
+  if (Number.isFinite(top10))
+    add('top10', 'Top 10 wallets hold', top10 <= S.maxTop10HolderPct, `${top10.toFixed(1)}%`, 'warn')
+  if (holders.count != null)
+    add('holders', 'Holder count', holders.count >= S.minHolderCount, holders.count.toLocaleString('en-US'), 'warn')
   const dev = Number(info.developer_holding_percentage)
-  if (Number.isFinite(dev)) add('developer', 'Developer wallet holds', dev <= S.maxDeveloperHoldingPct, `${dev.toFixed(1)}%`, 'warn')
+  if (Number.isFinite(dev))
+    add('developer', 'Developer wallet holds', dev <= S.maxDeveloperHoldingPct, `${dev.toFixed(1)}%`, 'warn')
 
-  const oldest = pools.pools.map((p) => Date.parse(p.createdAt)).filter(Number.isFinite).sort((a, b) => a - b)[0]
+  const oldest = pools.pools
+    .map((p) => Date.parse(p.createdAt))
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b)[0]
   if (oldest) {
     const ageDays = (Date.now() - oldest) / 86_400_000
     add('pool_age', 'Oldest pool age', ageDays >= S.minPoolAgeDays, `${Math.floor(ageDays)} days`, 'warn')
@@ -224,7 +258,14 @@ const KINDS = new Set(['price_below', 'price_above', 'drop_pct_24h', 'liquidity_
 
 async function checkTripwires(list) {
   const valid = list
-    .filter((t) => t && typeof t.id === 'string' && typeof t.coinId === 'string' && KINDS.has(t.kind) && Number.isFinite(t.threshold))
+    .filter(
+      (t) =>
+        t &&
+        typeof t.id === 'string' &&
+        typeof t.coinId === 'string' &&
+        KINDS.has(t.kind) &&
+        Number.isFinite(t.threshold),
+    )
     .slice(0, CFG.limits.maxTripwiresPerCheck)
   const ids = [...new Set(valid.map((t) => t.coinId))]
   const markets = ids.length
@@ -249,7 +290,15 @@ async function checkTripwires(list) {
       else if (t.kind === 'price_above') fired = value >= t.threshold
       else if (t.kind === 'drop_pct_24h') fired = value <= -Math.abs(t.threshold)
     }
-    return { id: t.id, coinId: t.coinId, kind: t.kind, threshold: t.threshold, value, priceUsd: m ? m.current_price : null, fired }
+    return {
+      id: t.id,
+      coinId: t.coinId,
+      kind: t.kind,
+      threshold: t.threshold,
+      value,
+      priceUsd: m ? m.current_price : null,
+      fired,
+    }
   })
 }
 
@@ -300,7 +349,14 @@ function handleTripwire(req, res, url) {
   const run = async () => {
     switch (route) {
       case 'GET /tw/meta':
-        return { attribution: CG.attribution, keyed: KEYED, network: CG.network, vsCurrency: CG.vsCurrency, quoteCoinId: CG.quoteCoinId, nativeMintLabel: CG.nativeMintLabel }
+        return {
+          attribution: CG.attribution,
+          keyed: KEYED,
+          network: CG.network,
+          vsCurrency: CG.vsCurrency,
+          quoteCoinId: CG.quoteCoinId,
+          nativeMintLabel: CG.nativeMintLabel,
+        }
       case 'GET /tw/search': {
         const term = (q.get('q') || '').trim()
         if (term.length < 2 || term.length > 50) throw new UpstreamError(400, 'q must be 2-50 characters')
@@ -315,7 +371,8 @@ function handleTripwire(req, res, url) {
         const id = q.get('id') || ''
         const days = Number(q.get('days') || 1)
         if (!ID_RE.test(id)) throw new UpstreamError(400, 'Bad coin id')
-        if (!Number.isInteger(days) || days < 1 || days > CFG.limits.maxChartDays) throw new UpstreamError(400, 'Bad days')
+        if (!Number.isInteger(days) || days < 1 || days > CFG.limits.maxChartDays)
+          throw new UpstreamError(400, 'Bad days')
         return { ...(await getChart(id, days)), attribution: CG.attribution }
       }
       case 'GET /tw/safety': {
@@ -326,7 +383,11 @@ function handleTripwire(req, res, url) {
       case 'POST /tw/check': {
         const body = await readJson(req)
         if (!Array.isArray(body.tripwires)) throw new UpstreamError(400, 'tripwires must be an array')
-        return { results: await checkTripwires(body.tripwires), checkedAt: new Date().toISOString(), attribution: CG.attribution }
+        return {
+          results: await checkTripwires(body.tripwires),
+          checkedAt: new Date().toISOString(),
+          attribution: CG.attribution,
+        }
       }
       default:
         throw new UpstreamError(404, 'Unknown tripwire route')
@@ -334,7 +395,11 @@ function handleTripwire(req, res, url) {
   }
   run()
     .then((body) => send(res, 200, body))
-    .catch((err) => send(res, err instanceof UpstreamError ? err.status : 500, { error: err instanceof UpstreamError ? err.message : 'Internal error' }))
+    .catch((err) =>
+      send(res, err instanceof UpstreamError ? err.status : 500, {
+        error: err instanceof UpstreamError ? err.message : 'Internal error',
+      }),
+    )
   return true
 }
 

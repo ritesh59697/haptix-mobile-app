@@ -39,12 +39,11 @@ Tripwire is a **new, separate feature built from 1 Dec 2026**. It lives in its o
 
 **Who it is for:** a Seeker owner holding their SKR airdrop. On 5 Dec SKR fell 13.8% in a day (CoinGecko). Price apps tell you after it happens. Bots can sell for you, but only if you hand them your keys. Tripwire watches the line you draw, buzzes your phone the moment it breaks, and hands you the exit already routed. Your wallet still asks you to approve it.
 
-|                          |                                                                                                                         |
-| :----------------------- | :---------------------------------------------------------------------------------------------------------------------- |
-| **APK**                  | [haptix-tripwire.apk (v1.1.0-tripwire)](https://github.com/ritesh59697/haptix-mobile-app/releases/download/v1.1.0-tripwire/haptix-tripwire.apk)                                                                                      |
-| **Demo video (≤ 3 min)** | [youtu.be/4ihAKE6sv1E](https://youtu.be/4ihAKE6sv1E)                                                                    |
-| **Built from 1 Dec**     | `tools/tripwire/` (relay), `utils/tripwire/`, `components/tripwire/`, `constants/tripwire-config.ts`, Tripwire dock tab |
-
+|                          |                                                                                                                                                 |
+| :----------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- |
+| **APK**                  | [haptix-tripwire.apk (v1.1.0-tripwire)](https://github.com/ritesh59697/haptix-mobile-app/releases/download/v1.1.0-tripwire/haptix-tripwire.apk) |
+| **Demo video (≤ 3 min)** | [youtu.be/4ihAKE6sv1E](https://youtu.be/4ihAKE6sv1E)                                                                                            |
+| **Built from 1 Dec**     | `tools/tripwire/` (relay), `utils/tripwire/`, `components/tripwire/`, `constants/tripwire-config.ts`, Tripwire dock tab                         |
 
 <p align="center">
   <img src="docs/assets/longtail/tripwire-1-search.png" width="23%" alt="Search a token (CoinGecko search)" />
