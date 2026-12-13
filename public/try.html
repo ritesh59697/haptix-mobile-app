@@ -14,7 +14,7 @@
 <script src="https://unpkg.com/@solana/web3.js@1.98.4/lib/index.iife.min.js"></script>
 <style>
   :root {
-    color-scheme: light dark;
+    color-scheme: light;
     /* graphite ramp, one accent (Haptix green), warn for the blocked state */
     --bg: #0c0c0e; --raised: #151518; --sunk: #1c1c20; --line: rgba(255,255,255,0.08); --line-2: rgba(255,255,255,0.14);
     --t1: #f2f2f3; --t2: #b4b4ba; --t3: #7c7c84;
@@ -24,7 +24,7 @@
     --dev-body: #26262b; --dev-screen: #101013; --dev-edge: #3a3a41;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  @media (prefers-color-scheme: light) {
+  @media all { /* light theme always: these override the dark values above */
     :root {
       --bg: #f4f4f5; --raised: #ffffff; --sunk: #f0f0f2; --line: rgba(0,0,0,0.08); --line-2: rgba(0,0,0,0.14);
       --t1: #111114; --t2: #4a4a52; --t3: #7a7a82;
@@ -126,7 +126,7 @@
   .blocked { display: none; margin: 12px 0 0 -36px; border-radius: 12px; background: var(--warn-soft); padding: 16px; }
   .blocked.show { display: block; animation: rise 280ms var(--ease); }
   .blocked .head { display: flex; align-items: center; gap: 12px; }
-  .lock { width: 40px; height: 40px; border-radius: 10px; background: var(--warn); color: #1d1300; display: grid; place-items: center; flex: none; }
+  .lock { width: 40px; height: 40px; border-radius: 10px; background: var(--warn); color: #ffffff; display: grid; place-items: center; flex: none; }
   .lock svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
   .lock .shackle { transform: translateY(-3px); transition: transform 420ms var(--ease) 200ms; }
   .blocked.show .lock .shackle { transform: none; }
