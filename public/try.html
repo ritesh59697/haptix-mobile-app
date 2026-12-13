@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Try Haptix in 30 seconds (devnet demo)</title>
+<meta name="description" content="Create a Haptix passkey vault with your fingerprint, no install. Devnet demo: nothing to lose, nothing to steal.">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<!-- Same pinned web3.js build the Recovery Portal uses -->
+<script src="https://unpkg.com/@solana/web3.js@1.98.4/lib/index.iife.min.js"></script>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #09090b; --card: #121215; --card-inner: #18181c;
+    --border: rgba(255,255,255,0.08); --text: #f4f4f5; --muted: #a1a1aa;
+    --ok: #14f195; --ok-bg: rgba(20,241,149,0.12);
+    --warn: #fbbf24; --warn-bg: rgba(251,191,36,0.12);
+    --btn-bg: #f4f4f5; --btn-text: #09090b;
+    --radius-card: 22px; --radius-ctrl: 12px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f5f5f7; --card: #ffffff; --card-inner: #f8f8fa;
+      --border: rgba(0,0,0,0.08); --text: #09090b; --muted: #52525b;
+      --ok: #059669; --ok-bg: rgba(16,185,129,0.10);
+      --warn: #b45309; --warn-bg: rgba(245,158,11,0.12);
+      --btn-bg: #09090b; --btn-text: #ffffff;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+         line-height: 1.5; padding: 20px 16px 48px; }
+  main { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+  header a { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; font-weight: 700; }
+  header img { width: 28px; height: 28px; border-radius: 8px; }
+  .pill { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); white-space: nowrap; }
+  h1 { font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -0.5px; }
+  .lede { color: var(--muted); font-size: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 18px; }
+  .card.locked { opacity: 0.45; pointer-events: none; }
+  .step { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; margin-bottom: 8px; }
+  .num { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; background: var(--card-inner); border: 1px solid var(--border); flex: none; }
+  .done .num { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+  .tag { font-size: 11px; font-weight: 600; color: var(--muted); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; margin-left: auto; }
+  p.hint { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+  button { font: inherit; font-weight: 700; font-size: 15px; width: 100%; min-height: 48px; border: 0; border-radius: var(--radius-ctrl);
+           background: var(--btn-bg); color: var(--btn-text); cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .row { display: flex; gap: 8px; }
+  .row button { flex: 1; }
+  button.ghost { background: var(--card-inner); color: var(--text); border: 1px solid var(--border); }
+  .kv { background: var(--card-inner); border: 1px solid var(--border); border-radius: var(--radius-ctrl); padding: 10px 12px; font-size: 13px; margin-top: 10px; }
+  .kv div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+  .kv span:first-child { color: var(--muted); flex: none; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; word-break: break-all; text-align: right; }
+  .kv a { color: inherit; }
+  .result { margin-top: 10px; border-radius: var(--radius-ctrl); padding: 12px; font-size: 14px; display: none; }
+  .result.ok { display: block; background: var(--ok-bg); color: var(--ok); }
+  .result.warn { display: block; background: var(--warn-bg); color: var(--warn); }
+  .result.err { display: block; background: rgba(239,68,68,0.12); color: #ef4444; }
+  .result b { display: block; font-size: 15px; margin-bottom: 2px; }
+  .links { display: grid; gap: 8px; }
+  .links a { display: flex; justify-content: space-between; align-items: center; padding: 14px; border-radius: var(--radius-ctrl);
+             background: var(--card-inner); border: 1px solid var(--border); color: inherit; text-decoration: none; font-weight: 600; }
+  .links a span { color: var(--muted); font-weight: 500; font-size: 13px; }
+  footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a href="/"><img src="assets/favicon-256.png" alt="">Haptix</a>
+    <span class="pill">Solana devnet only</span>
+  </header>
+
+  <h1>Nothing to lose, nothing to steal.</h1>
+  <p class="lede">Try Haptix in 30 seconds, no install. Your fingerprint is the key. There's no seed phrase to lose, and a stolen phone can't move big amounts without your second device.</p>
+
+  <section class="card" id="s1">
+    <div class="step"><span class="num">1</span>Create your vault <span class="tag">real passkey</span></div>
+    <p class="hint">Your device makes a P-256 passkey in its secure hardware. The private key never leaves it.</p>
+    <button id="createBtn">Create vault with fingerprint or face</button>
+    <div class="result" id="r1"></div>
+  </section>
+
+  <section class="card locked" id="s2">
+    <div class="step"><span class="num">2</span>Your devnet vault <span class="tag">real address</span></div>
+    <p class="hint">The vault address is derived from your passkey with the same seeds the Haptix program uses on devnet.</p>
+    <div class="kv">
+      <div><span>Vault address</span><a class="mono" id="addr" target="_blank" rel="noopener">-</a></div>
+      <div><span>Balance</span><span class="mono" id="bal">-</span></div>
+      <div><span>On-chain account</span><span class="mono" id="acct">-</span></div>
+    </div>
+  </section>
+
+  <section class="card locked" id="s3">
+    <div class="step"><span class="num">3</span>Send a small amount <span class="tag">simulated</span></div>
+    <p class="hint">Under your limit, one fingerprint is enough. You sign the transfer here and the page checks your signature. Nothing is broadcast.</p>
+    <button id="smallBtn">Send <span class="amt-small"></span> SOL</button>
+    <div class="result" id="r3"></div>
+  </section>
+
+  <section class="card locked" id="s4">
+    <div class="step"><span class="num">4</span>Try a big transfer <span class="tag">simulated</span></div>
+    <p class="hint">Over your limit, the vault asks for a second device. A thief with your unlocked phone stops here.</p>
+    <button id="bigBtn">Send <span class="amt-big"></span> SOL</button>
+    <div class="result" id="r4"></div>
+  </section>
+
+  <section class="card locked" id="s5">
+    <div class="step"><span class="num">5</span>Get the real thing</div>
+    <div class="links">
+      <a id="apkLink" target="_blank" rel="noopener">Android APK <span>Solana dApp Store build</span></a>
+      <a id="videoLink" target="_blank" rel="noopener">Watch the 70s pitch <span>YouTube</span></a>
+      <a id="ghLink" target="_blank" rel="noopener">Read the code <span>GitHub</span></a>
+    </div>
+  </section>
+
+  <footer>Devnet demo. Steps 3 and 4 run the spend check in your browser and send nothing on-chain. The app enforces the same limit on-chain.</footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  // All demo settings in one place; each can be overridden with a URL parameter for testing.
+  var q = new URLSearchParams(location.search);
+  var CONFIG = {
+    rpc: q.get('rpc') || 'https://api.devnet.solana.com',
+    cluster: 'devnet',
+    programId: q.get('program') || '9wC1ok8d4PrBDG3TS7iyEu9QxMCYv6BKrdLb3q4yZbke',  // Haptix devnet program (README, CLAUDE.md)
+    walletSeed: 'haptix_wallet',                                                     // utils/haptix-client.ts WALLET_SEED
+    thresholdSol: parseFloat(q.get('threshold') || '0.1'),                           // app default spendThreshold
+    demoRecipient: q.get('to') || '11111111111111111111111111111111',
+    links: {
+      apk: 'https://github.com/ritesh59697/haptix-mobile-app/releases/download/v1.0.2/haptix-wallet.apk',
+      video: 'https://youtu.be/9OnEFuHqNDY',
+      github: 'https://github.com/ritesh59697/haptix-mobile-app'
+    }
+  };
+  var SMALL = +(CONFIG.thresholdSol / 2).toFixed(4);
+  var BIG = +(CONFIG.thresholdSol * 5).toFixed(4);
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { credId: null, spki: null, compressed: null };
+
+  document.querySelectorAll('.amt-small').forEach(function (e) { e.textContent = SMALL; });
+  document.querySelectorAll('.amt-big').forEach(function (e) { e.textContent = BIG; });
+  $('apkLink').href = CONFIG.links.apk; $('videoLink').href = CONFIG.links.video; $('ghLink').href = CONFIG.links.github;
+
+  function show(id, kind, title, body) {
+    var el = $(id); el.className = 'result ' + kind;
+    el.innerHTML = ''; var b = document.createElement('b'); b.textContent = title; el.appendChild(b);
+    if (body) el.appendChild(document.createTextNode(body));
+  }
+  function unlock(id) { $(id).classList.remove('locked'); }
+  function done(id) { $(id).classList.add('done'); }
+  function bytesToB64url(u8) { return btoa(String.fromCharCode.apply(null, u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function b64urlToBytes(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+
+  // WebAuthn returns a DER signature; WebCrypto verify wants raw r||s (same parsing as vault.html parseDerSignature).
+  function derToRaw(der) {
+    var i = 2, out = new Uint8Array(64);
+    for (var k = 0; k < 2; k++) {
+      var len = der[i + 1], v = der.slice(i + 2, i + 2 + len);
+      while (v.length > 32 && v[0] === 0) v = v.slice(1);
+      out.set(v, 32 * k + (32 - v.length)); i += 2 + len;
+    }
+    return out;
+  }
+
+  // Step 1: create the passkey (same parameters as the Web Vault enrollment).
+  $('createBtn').addEventListener('click', async function () {
+    var btn = this;
+    if (!window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) {
+      return show('r1', 'err', 'Passkeys are not available here.', ' Open this page over HTTPS in Chrome, Safari or Edge.');
+    }
+    btn.disabled = true; btn.textContent = 'Waiting for your fingerprint...';
+    try {
+      var cred = await navigator.credentials.create({ publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rp: { name: 'Haptix Demo', id: location.hostname },
+        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'haptix-demo', displayName: 'Haptix demo vault' },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+        authenticatorSelection: { userVerification: 'required', residentKey: 'preferred' },
+        timeout: 60000, attestation: 'none'
+      }});
+      if (!cred || typeof cred.response.getPublicKey !== 'function') throw new Error('This browser did not return a public key.');
+      var spki = new Uint8Array(cred.response.getPublicKey());
+      var raw = spki.slice(-65);
+      if (raw[0] !== 0x04) throw new Error('Unexpected key format.');
+      var compressed = new Uint8Array(33); compressed[0] = (raw[64] % 2 === 0) ? 2 : 3; compressed.set(raw.slice(1, 33), 1);
+      state = { credId: cred.id, spki: spki, compressed: compressed };
+      done('s1'); btn.textContent = 'Vault created';
+      show('r1', 'ok', 'Passkey created in your device.', ' No seed phrase was made, so there is nothing to write down or lose.');
+      unlock('s2'); unlock('s3'); unlock('s4');
+      loadVault();
+    } catch (e) {
+      btn.disabled = false; btn.textContent = 'Create vault with fingerprint or face';
+      show('r1', 'err', 'Passkey not created.', ' ' + (e && e.name === 'NotAllowedError' ? 'You cancelled or the prompt timed out. Try again.' : (e.message || e)));
+    }
+  });
+
+  // Step 2: derive the vault PDA exactly like getWalletPda() and read devnet.
+  async function loadVault() {
+    try {
+      var sw = solanaWeb3;
+      var seed = new TextEncoder().encode(CONFIG.walletSeed);
+      var pda = sw.PublicKey.findProgramAddressSync([seed, state.compressed.slice(1, 33)], new sw.PublicKey(CONFIG.programId))[0];
+      var a = $('addr'); a.textContent = pda.toBase58();
+      a.href = 'https://explorer.solana.com/address/' + pda.toBase58() + '?cluster=' + CONFIG.cluster;
+      var conn = new sw.Connection(CONFIG.rpc, 'confirmed');
+      var info = await conn.getAccountInfo(pda);
+      $('bal').textContent = ((info ? info.lamports : 0) / sw.LAMPORTS_PER_SOL) + ' SOL';
+      $('acct').textContent = info ? 'initialized' : 'not created yet (the app pays for this)';
+      done('s2');
+    } catch (e) {
+      $('bal').textContent = 'devnet unreachable'; $('acct').textContent = String(e.message || e).slice(0, 60);
+    }
+  }
+
+  // The payload commits to recipient and amount, like the app's passkey-signed transfer message.
+  async function signTransfer(amountSol) {
+    var msg = new TextEncoder().encode(JSON.stringify({ program: CONFIG.programId, to: CONFIG.demoRecipient, lamports: Math.round(amountSol * 1e9), nonce: Date.now() }));
+    var challenge = new Uint8Array(await crypto.subtle.digest('SHA-256', msg));
+    var as = await navigator.credentials.get({ publicKey: {
+      challenge: challenge, rpId: location.hostname, userVerification: 'required', timeout: 60000,
+      allowCredentials: [{ type: 'public-key', id: b64urlToBytes(state.credId) }]
+    }});
+    var r = as.response;
+    var cdj = new Uint8Array(r.clientDataJSON);
+    var cd = JSON.parse(new TextDecoder().decode(cdj));
+    if (cd.challenge !== bytesToB64url(challenge)) throw new Error('Challenge mismatch.');
+    var signed = new Uint8Array(r.authenticatorData.byteLength + 32);
+    signed.set(new Uint8Array(r.authenticatorData), 0);
+    signed.set(new Uint8Array(await crypto.subtle.digest('SHA-256', cdj)), r.authenticatorData.byteLength);
+    var key = await crypto.subtle.importKey('spki', state.spki, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    return crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, derToRaw(new Uint8Array(r.signature)), signed);
+  }
+
+  // Step 3: under the limit, one passkey signature passes.
+  $('smallBtn').addEventListener('click', async function () {
+    var btn = this; btn.disabled = true;
+    try {
+      if (SMALL > CONFIG.thresholdSol) throw new Error('Small amount is above the limit.');
+      var ok = await signTransfer(SMALL);
+      if (!ok) throw new Error('Signature did not verify.');
+      done('s3'); show('r3', 'ok', 'Approved with one fingerprint.', ' ' + SMALL + ' SOL is under your ' + CONFIG.thresholdSol + ' SOL limit, and your P-256 signature checked out. Simulated: nothing was sent.');
+      unlock('s5');
+    } catch (e) {
+      show('r3', 'err', 'Not signed.', ' ' + (e && e.name === 'NotAllowedError' ? 'You cancelled the prompt.' : (e.message || e)));
+    } finally { btn.disabled = false; }
+  });
+
+  // Step 4: over the limit, the policy refuses one key.
+  $('bigBtn').addEventListener('click', function () {
+    if (BIG > CONFIG.thresholdSol) {
+      done('s4'); unlock('s5');
+      show('r4', 'warn', 'Blocked: needs your 2nd device.', ' ' + BIG + ' SOL is over your ' + CONFIG.thresholdSol + ' SOL limit, so one fingerprint is not enough. In the app, your second device approves it in the Web Vault. Simulated: nothing was sent.');
+    }
+  });
+})();
+</script>
+</body>
+</html>
