@@ -9,119 +9,276 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <!-- Same pinned web3.js build the Recovery Portal uses -->
 <script src="https://unpkg.com/@solana/web3.js@1.98.4/lib/index.iife.min.js"></script>
 <style>
   :root {
     color-scheme: light dark;
-    --bg: #09090b; --card: #121215; --card-inner: #18181c;
-    --border: rgba(255,255,255,0.08); --text: #f4f4f5; --muted: #a1a1aa;
-    --ok: #14f195; --ok-bg: rgba(20,241,149,0.12);
-    --warn: #fbbf24; --warn-bg: rgba(251,191,36,0.12);
-    --btn-bg: #f4f4f5; --btn-text: #09090b;
-    --radius-card: 22px; --radius-ctrl: 12px;
+    /* graphite ramp, one accent (Haptix green), warn for the blocked state */
+    --bg: #0c0c0e; --raised: #151518; --sunk: #1c1c20; --line: rgba(255,255,255,0.08); --line-2: rgba(255,255,255,0.14);
+    --t1: #f2f2f3; --t2: #b4b4ba; --t3: #7c7c84;
+    --accent: #14f195; --accent-ink: #062b1c; --accent-soft: rgba(20,241,149,0.12);
+    --warn: #f5b544; --warn-soft: rgba(245,181,68,0.12);
+    --btn: #f2f2f3; --btn-ink: #0c0c0e;
+    --dev-body: #26262b; --dev-screen: #101013; --dev-edge: #3a3a41;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
   @media (prefers-color-scheme: light) {
     :root {
-      --bg: #f5f5f7; --card: #ffffff; --card-inner: #f8f8fa;
-      --border: rgba(0,0,0,0.08); --text: #09090b; --muted: #52525b;
-      --ok: #059669; --ok-bg: rgba(16,185,129,0.10);
-      --warn: #b45309; --warn-bg: rgba(245,158,11,0.12);
-      --btn-bg: #09090b; --btn-text: #ffffff;
+      --bg: #f4f4f5; --raised: #ffffff; --sunk: #f0f0f2; --line: rgba(0,0,0,0.08); --line-2: rgba(0,0,0,0.14);
+      --t1: #111114; --t2: #4a4a52; --t3: #7a7a82;
+      --accent: #04855a; --accent-ink: #ffffff; --accent-soft: rgba(4,133,90,0.10);
+      --warn: #a15c00; --warn-soft: rgba(217,130,0,0.12);
+      --btn: #111114; --btn-ink: #ffffff;
+      --dev-body: #e4e4e8; --dev-screen: #ffffff; --dev-edge: #c9c9cf;
     }
   }
   * { box-sizing: border-box; margin: 0; }
-  body { background: var(--bg); color: var(--text); font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-         line-height: 1.5; padding: 20px 16px 48px; }
-  main { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
-  header a { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; font-weight: 700; }
-  header img { width: 28px; height: 28px; border-radius: 8px; }
-  .pill { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); white-space: nowrap; }
-  h1 { font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -0.5px; }
-  .lede { color: var(--muted); font-size: 16px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 18px; }
-  .card.locked { opacity: 0.45; pointer-events: none; }
-  .step { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; margin-bottom: 8px; }
-  .num { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; background: var(--card-inner); border: 1px solid var(--border); flex: none; }
-  .done .num { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
-  .tag { font-size: 11px; font-weight: 600; color: var(--muted); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; margin-left: auto; }
-  p.hint { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
-  button { font: inherit; font-weight: 700; font-size: 15px; width: 100%; min-height: 48px; border: 0; border-radius: var(--radius-ctrl);
-           background: var(--btn-bg); color: var(--btn-text); cursor: pointer; }
+  body { background: var(--bg); color: var(--t1); font: 400 15px/1.5 "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+         padding: 16px 16px 48px; -webkit-font-smoothing: antialiased; }
+  main { max-width: 480px; margin: 0 auto; }
+  svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+
+  header { display: flex; align-items: center; justify-content: space-between; height: 40px; }
+  header a { display: flex; align-items: center; gap: 8px; color: var(--t1); text-decoration: none; font-weight: 600; }
+  header img { width: 24px; height: 24px; border-radius: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 12px;
+          font-size: 12px; font-weight: 500; color: var(--t2); background: var(--sunk); border: 1px solid var(--line); white-space: nowrap; }
+  .chip .dot { width: 6px; height: 6px; border-radius: 3px; background: var(--warn); }
+
+  .hero { padding: 24px 0 20px; }
+  h1 { font-size: 32px; line-height: 1.12; font-weight: 600; letter-spacing: -0.6px; }
+  .lede { color: var(--t2); margin-top: 12px; }
+  .art { margin-top: 20px; background: var(--raised); border: 1px solid var(--line); border-radius: 16px; padding: 16px 12px 12px; }
+  .art svg { display: block; width: 100%; height: auto; }
+  .art p { display: flex; justify-content: space-between; color: var(--t3); font-size: 12px; margin-top: 8px; padding: 0 4px; }
+
+  /* progress */
+  .progress { display: flex; align-items: center; gap: 12px; margin: 8px 0 12px; color: var(--t3); font-size: 13px; }
+  .bar { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .bar i { height: 4px; border-radius: 2px; background: var(--line-2); transition: background-color 300ms var(--ease); }
+  .bar i.on { background: var(--t1); }
+
+  /* the flow: one list, current step open, done steps collapsed */
+  .flow { list-style: none; padding: 0; background: var(--raised); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .flow > li { border-top: 1px solid var(--line); }
+  .flow > li:first-child { border-top: 0; }
+  .row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; }
+  .badge { width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; font-size: 12px; font-weight: 500;
+           color: var(--t3); border: 1px solid var(--line-2); flex: none; }
+  .badge svg.i { width: 14px; height: 14px; stroke-width: 2; }
+  .row .title { font-weight: 500; }
+  .row .meta { margin-left: auto; color: var(--t3); font-size: 13px; text-align: right; }
+  li.todo .title { color: var(--t3); }
+  li.done .badge { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+  li.done .title { color: var(--t2); }
+  li.now .badge { background: var(--t1); color: var(--bg); border-color: transparent; }
+  .body { display: none; padding: 0 16px 16px 52px; }
+  li.now .body { display: block; animation: rise 280ms var(--ease); }
+  li.keep .body { display: block; } /* the blocked moment stays on screen after the flow moves on */
+  @keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .note { color: var(--t2); font-size: 14px; }
+  .tag { font-size: 12px; color: var(--t3); }
+
+  button, .cta { font: inherit; font-weight: 500; font-size: 15px; width: 100%; height: 48px; border-radius: 10px; border: 0; cursor: pointer;
+                 display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
+                 transition: background-color 150ms var(--ease), transform 100ms var(--ease), opacity 150ms; }
+  button:active, .cta:active { transform: scale(0.98); }
   button:disabled { opacity: 0.5; cursor: default; }
-  .row { display: flex; gap: 8px; }
-  .row button { flex: 1; }
-  button.ghost { background: var(--card-inner); color: var(--text); border: 1px solid var(--border); }
-  .kv { background: var(--card-inner); border: 1px solid var(--border); border-radius: var(--radius-ctrl); padding: 10px 12px; font-size: 13px; margin-top: 10px; }
-  .kv div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
-  .kv span:first-child { color: var(--muted); flex: none; }
-  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; word-break: break-all; text-align: right; }
-  .kv a { color: inherit; }
-  .result { margin-top: 10px; border-radius: var(--radius-ctrl); padding: 12px; font-size: 14px; display: none; }
-  .result.ok { display: block; background: var(--ok-bg); color: var(--ok); }
-  .result.warn { display: block; background: var(--warn-bg); color: var(--warn); }
-  .result.err { display: block; background: rgba(239,68,68,0.12); color: #ef4444; }
-  .result b { display: block; font-size: 15px; margin-bottom: 2px; }
-  .links { display: grid; gap: 8px; }
-  .links a { display: flex; justify-content: space-between; align-items: center; padding: 14px; border-radius: var(--radius-ctrl);
-             background: var(--card-inner); border: 1px solid var(--border); color: inherit; text-decoration: none; font-weight: 600; }
-  .links a span { color: var(--muted); font-weight: 500; font-size: 13px; }
-  footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 8px; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .primary { background: var(--btn); color: var(--btn-ink); }
+  .approve { background: var(--accent); color: var(--accent-ink); }
+  .outline { background: transparent; color: var(--t1); border: 1px solid var(--line-2); }
+  .mt16 { margin-top: 16px; }
+
+  /* step 2: vault */
+  .vault { margin-top: 12px; background: var(--sunk); border-radius: 10px; padding: 4px 12px; }
+  .kv { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; font-size: 14px; }
+  .kv + .kv { border-top: 1px solid var(--line); }
+  .kv > span:first-child { color: var(--t3); }
+  .addr { display: flex; align-items: center; gap: 4px; }
+  .icon-btn { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; color: var(--t2);
+              background: transparent; border: 0; cursor: pointer; transition: background-color 150ms var(--ease), color 150ms; }
+  .icon-btn:hover { background: var(--line); color: var(--t1); }
+  .icon-btn svg.i { width: 16px; height: 16px; }
+  .status { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 11px; font-size: 12px; font-weight: 500;
+            background: var(--line); color: var(--t2); }
+  .status.live { background: var(--accent-soft); color: var(--accent); }
+  .status i { width: 6px; height: 6px; border-radius: 3px; background: currentColor; }
+
+  /* transfer preview with the signature slots (the signature detail) */
+  .tx { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; background: var(--sunk); border-radius: 10px; padding: 12px; }
+  .tx b { font-size: 22px; font-weight: 500; letter-spacing: -0.3px; }
+  .tx small { display: block; color: var(--t3); font-size: 12px; margin-top: 2px; }
+  .slots { display: flex; align-items: center; gap: 6px; color: var(--t3); font-size: 12px; }
+  .slot { width: 10px; height: 10px; border-radius: 5px; border: 1.5px solid var(--line-2); }
+  .slot.on { background: var(--accent); border-color: var(--accent); }
+  .slot.wait { border-color: var(--warn); }
+  .done-line { display: none; align-items: flex-start; gap: 8px; margin-top: 12px; color: var(--accent); font-size: 14px; }
+  .done-line.show { display: flex; }
+  .done-line span { color: var(--t2); }
+  .err { display: none; margin-top: 12px; color: #e5484d; font-size: 14px; }
+  .err.show { display: block; }
+
+  /* step 4: the blocked moment */
+  .blocked { display: none; margin: 12px 0 0 -36px; border-radius: 12px; background: var(--warn-soft); padding: 16px; }
+  .blocked.show { display: block; animation: rise 280ms var(--ease); }
+  .blocked .head { display: flex; align-items: center; gap: 12px; }
+  .lock { width: 40px; height: 40px; border-radius: 10px; background: var(--warn); color: #1d1300; display: grid; place-items: center; flex: none; }
+  .lock svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .lock .shackle { transform: translateY(-3px); transition: transform 420ms var(--ease) 200ms; }
+  .blocked.show .lock .shackle { transform: none; }
+  .blocked h3 { font-size: 17px; font-weight: 600; color: var(--warn); }
+  .blocked .sub { color: var(--t2); font-size: 14px; margin-top: 2px; }
+  .devices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .dev { background: var(--raised); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .dev .top { display: flex; align-items: center; justify-content: space-between; color: var(--t2); }
+  .dev strong { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--t1); }
+  .dev strong svg.i { width: 16px; height: 16px; color: var(--t2); }
+  .dev em { font-style: normal; font-size: 12px; display: flex; align-items: center; gap: 6px; }
+  .dev em.ok { color: var(--accent); }
+  .dev em.wait { color: var(--warn); }
+  .dev em.wait i { width: 6px; height: 6px; border-radius: 3px; background: currentColor; }
+  .blocked p.foot { color: var(--t3); font-size: 12px; margin-top: 12px; }
+
+  /* step 5 */
+  .links { margin-top: 12px; display: grid; gap: 4px; }
+  .links a.sec { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 4px; color: var(--t1); text-decoration: none; font-weight: 500; border-radius: 8px; }
+  .links a.sec:hover { background: var(--sunk); }
+  .links a.sec .ic { width: 32px; height: 32px; border-radius: 8px; background: var(--sunk); display: grid; place-items: center; color: var(--t2); }
+  .links a.sec span.m { margin-left: auto; color: var(--t3); font-size: 13px; font-weight: 400; }
+
+  footer { color: var(--t3); font-size: 12px; text-align: center; margin-top: 20px; padding: 0 12px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-finger" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="i-laptop" viewBox="0 0 24 24"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-gh" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></symbol>
+</svg>
 <main>
   <header>
     <a href="/"><img src="assets/favicon-256.png" alt="">Haptix</a>
-    <span class="pill">Solana devnet only</span>
+    <span class="chip"><span class="dot"></span>Solana devnet only</span>
   </header>
 
-  <h1>Nothing to lose, nothing to steal.</h1>
-  <p class="lede">Try Haptix in 30 seconds, no install. Your fingerprint is the key. There's no seed phrase to lose, and a stolen phone can't move big amounts without your second device.</p>
-
-  <section class="card" id="s1">
-    <div class="step"><span class="num">1</span>Create your vault <span class="tag">real passkey</span></div>
-    <p class="hint">Your device makes a P-256 passkey in its secure hardware. The private key never leaves it.</p>
-    <button id="createBtn">Create vault with fingerprint or face</button>
-    <div class="result" id="r1"></div>
-  </section>
-
-  <section class="card locked" id="s2">
-    <div class="step"><span class="num">2</span>Your devnet vault <span class="tag">real address</span></div>
-    <p class="hint">The vault address is derived from your passkey with the same seeds the Haptix program uses on devnet.</p>
-    <div class="kv">
-      <div><span>Vault address</span><a class="mono" id="addr" target="_blank" rel="noopener">-</a></div>
-      <div><span>Balance</span><span class="mono" id="bal">-</span></div>
-      <div><span>On-chain account</span><span class="mono" id="acct">-</span></div>
+  <section class="hero">
+    <h1>Nothing to lose, nothing to steal</h1>
+    <p class="lede">Your fingerprint is the key, so there's no seed phrase to lose. Big transfers need a second device, so a stolen phone can't drain you. Try it in 30 seconds, no install.</p>
+    <div class="art" aria-hidden="true">
+      <svg viewBox="0 0 320 150">
+        <!-- phone -->
+        <rect x="24" y="8" width="76" height="134" rx="14" fill="var(--dev-body)" stroke="var(--dev-edge)"/>
+        <rect x="30" y="16" width="64" height="118" rx="9" fill="var(--dev-screen)"/>
+        <rect x="52" y="20" width="20" height="4" rx="2" fill="var(--dev-edge)"/>
+        <rect x="38" y="36" width="30" height="4" rx="2" fill="var(--line-2)"/>
+        <text x="38" y="58" font-family="Plus Jakarta Sans" font-size="13" font-weight="500" fill="var(--t1)">0.5 SOL</text>
+        <circle cx="62" cy="96" r="15" fill="none" stroke="var(--line-2)"/>
+        <use href="#i-finger" x="51" y="85" width="22" height="22" fill="none" stroke="var(--t2)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- link with the two signature slots -->
+        <path d="M108 75 H200" stroke="var(--line-2)" stroke-dasharray="3 4"/>
+        <circle cx="140" cy="75" r="6" fill="var(--accent)"/>
+        <circle cx="168" cy="75" r="6" fill="var(--bg)" stroke="var(--t3)" stroke-width="1.5"/>
+        <text x="154" y="98" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="var(--t3)">2 of 2</text>
+        <!-- laptop -->
+        <rect x="212" y="40" width="88" height="62" rx="6" fill="var(--dev-body)" stroke="var(--dev-edge)"/>
+        <rect x="218" y="46" width="76" height="50" rx="3" fill="var(--dev-screen)"/>
+        <rect x="226" y="56" width="36" height="4" rx="2" fill="var(--line-2)"/>
+        <rect x="226" y="66" width="56" height="4" rx="2" fill="var(--line-2)"/>
+        <rect x="226" y="78" width="40" height="10" rx="3" fill="var(--t1)"/>
+        <path d="M204 104 H308 L300 112 H212 Z" fill="var(--dev-body)" stroke="var(--dev-edge)" stroke-linejoin="round"/>
+      </svg>
+      <p><span>Your phone</span><span>Your second device</span></p>
     </div>
   </section>
 
-  <section class="card locked" id="s3">
-    <div class="step"><span class="num">3</span>Send a small amount <span class="tag">simulated</span></div>
-    <p class="hint">Under your limit, one fingerprint is enough. You sign the transfer here and the page checks your signature. Nothing is broadcast.</p>
-    <button id="smallBtn">Send <span class="amt-small"></span> SOL</button>
-    <div class="result" id="r3"></div>
-  </section>
+  <div class="progress"><div class="bar" id="bar"><i></i><i></i><i></i><i></i><i></i></div><span id="stepLabel">Step 1 of 5</span></div>
 
-  <section class="card locked" id="s4">
-    <div class="step"><span class="num">4</span>Try a big transfer <span class="tag">simulated</span></div>
-    <p class="hint">Over your limit, the vault asks for a second device. A thief with your unlocked phone stops here.</p>
-    <button id="bigBtn">Send <span class="amt-big"></span> SOL</button>
-    <div class="result" id="r4"></div>
-  </section>
+  <ol class="flow">
+    <li id="s1" class="now">
+      <div class="row"><span class="badge">1</span><span class="title">Create your vault</span><span class="meta tag">real passkey</span></div>
+      <div class="body">
+        <p class="note">Your device makes a P-256 passkey in its secure hardware. The private key never leaves it.</p>
+        <button class="primary mt16" id="createBtn"><svg class="i"><use href="#i-finger"/></svg><span>Create with fingerprint or face</span></button>
+        <p class="err" id="e1"></p>
+      </div>
+    </li>
 
-  <section class="card locked" id="s5">
-    <div class="step"><span class="num">5</span>Get the real thing</div>
-    <div class="links">
-      <a id="apkLink" target="_blank" rel="noopener">Android APK <span>Solana dApp Store build</span></a>
-      <a id="videoLink" target="_blank" rel="noopener">Watch the 70s pitch <span>YouTube</span></a>
-      <a id="ghLink" target="_blank" rel="noopener">Read the code <span>GitHub</span></a>
-    </div>
-  </section>
+    <li id="s2" class="todo">
+      <div class="row"><span class="badge">2</span><span class="title">Your devnet vault</span><span class="meta" id="m2"></span></div>
+      <div class="body">
+        <p class="note">Derived from your passkey with the same seeds the Haptix program uses on devnet.</p>
+        <div class="vault">
+          <div class="kv"><span>Address</span>
+            <span class="addr"><span class="mono" id="addr">…</span>
+              <button class="icon-btn" id="copyBtn" aria-label="Copy address"><svg class="i"><use href="#i-copy"/></svg></button>
+              <a class="icon-btn" id="explorer" target="_blank" rel="noopener" aria-label="Open in Solana Explorer"><svg class="i"><use href="#i-ext"/></svg></a>
+            </span></div>
+          <div class="kv"><span>Balance</span><span class="mono" id="bal">…</span></div>
+          <div class="kv"><span>On-chain</span><span class="status" id="acct"><i></i>Checking</span></div>
+        </div>
+        <p class="tag" id="acctNote" style="margin-top:8px"></p>
+        <button class="primary mt16" id="nextBtn">Continue</button>
+      </div>
+    </li>
 
-  <footer>Devnet demo. Steps 3 and 4 run the spend check in your browser and send nothing on-chain. The app enforces the same limit on-chain.</footer>
+    <li id="s3" class="todo">
+      <div class="row"><span class="badge">3</span><span class="title">Send a small amount</span><span class="meta tag">simulated</span></div>
+      <div class="body">
+        <p class="note">Under your limit, one fingerprint is enough. You sign here and the page checks the signature. Nothing is broadcast.</p>
+        <div class="tx"><div><b class="mono"><span class="amt-small"></span> SOL</b><small>Limit <span class="lim"></span> SOL</small></div>
+          <div class="slots"><span class="slot" id="slot3"></span>1 of 1</div></div>
+        <button class="approve mt16" id="smallBtn"><svg class="i"><use href="#i-finger"/></svg><span>Approve with fingerprint</span></button>
+        <p class="done-line" id="ok3"><svg class="i"><use href="#i-check"/></svg><span></span></p>
+        <p class="err" id="e3"></p>
+      </div>
+    </li>
+
+    <li id="s4" class="todo">
+      <div class="row"><span class="badge">4</span><span class="title">Try a big transfer</span><span class="meta tag">simulated</span></div>
+      <div class="body">
+        <p class="note">Now pretend someone has your unlocked phone and tries to empty the vault.</p>
+        <div class="tx"><div><b class="mono"><span class="amt-big"></span> SOL</b><small>Over your <span class="lim"></span> SOL limit</small></div>
+          <div class="slots"><span class="slot" id="slot4a"></span><span class="slot" id="slot4b"></span>2 of 2</div></div>
+        <button class="outline mt16" id="bigBtn"><svg class="i"><use href="#i-finger"/></svg><span>Sign <span class="amt-big"></span> SOL on this phone</span></button>
+        <div class="blocked" id="blocked" role="status">
+          <div class="head">
+            <span class="lock"><svg viewBox="0 0 24 24"><path class="shackle" d="M7 11V7a5 5 0 0 1 10 0v4"/><rect width="18" height="11" x="3" y="11" rx="2"/></svg></span>
+            <div><h3>Blocked: needs your 2nd device</h3><p class="sub">One fingerprint can't move this much</p></div>
+          </div>
+          <div class="devices">
+            <div class="dev"><strong><svg class="i"><use href="#i-phone"/></svg>This phone</strong><em class="ok"><svg class="i" style="width:14px;height:14px"><use href="#i-check"/></svg>Signed</em></div>
+            <div class="dev"><strong><svg class="i"><use href="#i-laptop"/></svg>2nd device</strong><em class="wait"><i></i>Waiting</em></div>
+          </div>
+          <p class="foot">In the app, your second device approves in the Web Vault. Simulated: nothing was sent.</p>
+        </div>
+        <p class="err" id="e4"></p>
+      </div>
+    </li>
+
+    <li id="s5" class="todo">
+      <div class="row"><span class="badge">5</span><span class="title">Get the real thing</span></div>
+      <div class="body">
+        <a class="cta primary" id="apkLink" target="_blank" rel="noopener"><svg class="i"><use href="#i-down"/></svg>Download the Android app</a>
+        <div class="links">
+          <a class="sec" id="videoLink" target="_blank" rel="noopener"><span class="ic"><svg class="i"><use href="#i-play"/></svg></span>Watch the pitch<span class="m">70 sec</span></a>
+          <a class="sec" id="ghLink" target="_blank" rel="noopener"><span class="ic"><svg class="i"><use href="#i-gh"/></svg></span>Read the code<span class="m">GitHub</span></a>
+        </div>
+      </div>
+    </li>
+  </ol>
+
+  <footer>Devnet demo. Steps 3 and 4 check the spend limit in your browser and send nothing on-chain. The app enforces the same limit on-chain.</footer>
 </main>
 
 <script>
@@ -145,21 +302,33 @@
   var SMALL = +(CONFIG.thresholdSol / 2).toFixed(4);
   var BIG = +(CONFIG.thresholdSol * 5).toFixed(4);
   var $ = function (id) { return document.getElementById(id); };
-  var state = { credId: null, spki: null, compressed: null };
+  var state = { credId: null, spki: null, compressed: null, addr: '' };
 
   document.querySelectorAll('.amt-small').forEach(function (e) { e.textContent = SMALL; });
   document.querySelectorAll('.amt-big').forEach(function (e) { e.textContent = BIG; });
+  document.querySelectorAll('.lim').forEach(function (e) { e.textContent = CONFIG.thresholdSol; });
   $('apkLink').href = CONFIG.links.apk; $('videoLink').href = CONFIG.links.video; $('ghLink').href = CONFIG.links.github;
 
-  function show(id, kind, title, body) {
-    var el = $(id); el.className = 'result ' + kind;
-    el.innerHTML = ''; var b = document.createElement('b'); b.textContent = title; el.appendChild(b);
-    if (body) el.appendChild(document.createTextNode(body));
+  // Flow: one step open at a time, finished steps collapse to a summary line.
+  var CHECK = '<svg class="i"><use href="#i-check"/></svg>';
+  function go(n) {
+    for (var i = 1; i <= 5; i++) {
+      var li = $('s' + i);
+      if (i < n) { li.className = 'done'; li.querySelector('.badge').innerHTML = CHECK; }
+      else if (i === n) li.className = 'now';
+      else li.className = 'todo';
+    }
+    document.querySelectorAll('#bar i').forEach(function (b, i) { b.classList.toggle('on', i < n); });
+    $('stepLabel').textContent = 'Step ' + n + ' of 5';
+    var cur = $('s' + n); if (cur.getBoundingClientRect().top < 0 || cur.getBoundingClientRect().top > innerHeight * 0.6) cur.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  function unlock(id) { $(id).classList.remove('locked'); }
-  function done(id) { $(id).classList.add('done'); }
+  function summary(n, text) { var m = $('s' + n).querySelector('.meta'); m.className = 'meta'; m.textContent = text; }
+  function err(id, msg) { var e = $(id); e.textContent = msg; e.classList.add('show'); }
+  function clearErr(id) { $(id).classList.remove('show'); }
+  function short(a) { return a.slice(0, 4) + '…' + a.slice(-4); }
   function bytesToB64url(u8) { return btoa(String.fromCharCode.apply(null, u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function b64urlToBytes(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  function cancelled(e) { return e && e.name === 'NotAllowedError' ? 'You cancelled or the prompt timed out. Try again.' : (e && e.message) || String(e); }
 
   // WebAuthn returns a DER signature; WebCrypto verify wants raw r||s (same parsing as vault.html parseDerSignature).
   function derToRaw(der) {
@@ -174,11 +343,11 @@
 
   // Step 1: create the passkey (same parameters as the Web Vault enrollment).
   $('createBtn').addEventListener('click', async function () {
-    var btn = this;
+    var btn = this, label = btn.querySelector('span'); clearErr('e1');
     if (!window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) {
-      return show('r1', 'err', 'Passkeys are not available here.', ' Open this page over HTTPS in Chrome, Safari or Edge.');
+      return err('e1', 'Passkeys are not available here. Open this page over HTTPS in Chrome, Safari or Edge.');
     }
-    btn.disabled = true; btn.textContent = 'Waiting for your fingerprint...';
+    btn.disabled = true; label.textContent = 'Waiting for your fingerprint';
     try {
       var cred = await navigator.credentials.create({ publicKey: {
         challenge: crypto.getRandomValues(new Uint8Array(32)),
@@ -193,34 +362,37 @@
       var raw = spki.slice(-65);
       if (raw[0] !== 0x04) throw new Error('Unexpected key format.');
       var compressed = new Uint8Array(33); compressed[0] = (raw[64] % 2 === 0) ? 2 : 3; compressed.set(raw.slice(1, 33), 1);
-      state = { credId: cred.id, spki: spki, compressed: compressed };
-      done('s1'); btn.textContent = 'Vault created';
-      show('r1', 'ok', 'Passkey created in your device.', ' No seed phrase was made, so there is nothing to write down or lose.');
-      unlock('s2'); unlock('s3'); unlock('s4');
-      loadVault();
+      state.credId = cred.id; state.spki = spki; state.compressed = compressed;
+      summary(1, 'Passkey made, no seed phrase');
+      go(2); loadVault();
     } catch (e) {
-      btn.disabled = false; btn.textContent = 'Create vault with fingerprint or face';
-      show('r1', 'err', 'Passkey not created.', ' ' + (e && e.name === 'NotAllowedError' ? 'You cancelled or the prompt timed out. Try again.' : (e.message || e)));
-    }
+      err('e1', 'Passkey not created. ' + cancelled(e));
+    } finally { btn.disabled = false; label.textContent = 'Create with fingerprint or face'; }
   });
 
   // Step 2: derive the vault PDA exactly like getWalletPda() and read devnet.
   async function loadVault() {
+    var sw = solanaWeb3;
+    var seed = new TextEncoder().encode(CONFIG.walletSeed);
+    var pda = sw.PublicKey.findProgramAddressSync([seed, state.compressed.slice(1, 33)], new sw.PublicKey(CONFIG.programId))[0];
+    state.addr = pda.toBase58();
+    $('addr').textContent = short(state.addr); $('addr').title = state.addr;
+    $('explorer').href = 'https://explorer.solana.com/address/' + state.addr + '?cluster=' + CONFIG.cluster;
     try {
-      var sw = solanaWeb3;
-      var seed = new TextEncoder().encode(CONFIG.walletSeed);
-      var pda = sw.PublicKey.findProgramAddressSync([seed, state.compressed.slice(1, 33)], new sw.PublicKey(CONFIG.programId))[0];
-      var a = $('addr'); a.textContent = pda.toBase58();
-      a.href = 'https://explorer.solana.com/address/' + pda.toBase58() + '?cluster=' + CONFIG.cluster;
-      var conn = new sw.Connection(CONFIG.rpc, 'confirmed');
-      var info = await conn.getAccountInfo(pda);
-      $('bal').textContent = ((info ? info.lamports : 0) / sw.LAMPORTS_PER_SOL) + ' SOL';
-      $('acct').textContent = info ? 'initialized' : 'not created yet (the app pays for this)';
-      done('s2');
+      var info = await new sw.Connection(CONFIG.rpc, 'confirmed').getAccountInfo(pda);
+      $('bal').textContent = ((info ? info.lamports : 0) / sw.LAMPORTS_PER_SOL).toFixed(2) + ' SOL';
+      var chip = $('acct');
+      chip.className = info ? 'status live' : 'status';
+      chip.lastChild.textContent = info ? 'Created' : 'Not created';
+      $('acctNote').textContent = info ? 'This vault account exists on devnet.' : 'The app creates this account when you set it up, with fees sponsored.';
     } catch (e) {
-      $('bal').textContent = 'devnet unreachable'; $('acct').textContent = String(e.message || e).slice(0, 60);
+      $('bal').textContent = 'Unavailable'; $('acct').lastChild.textContent = 'Devnet unreachable';
     }
   }
+  $('copyBtn').addEventListener('click', async function () {
+    try { await navigator.clipboard.writeText(state.addr); this.innerHTML = CHECK; var b = this; setTimeout(function () { b.innerHTML = '<svg class="i"><use href="#i-copy"/></svg>'; }, 1200); } catch (e) {}
+  });
+  $('nextBtn').addEventListener('click', function () { summary(2, short(state.addr)); go(3); });
 
   // The payload commits to recipient and amount, like the app's passkey-signed transfer message.
   async function signTransfer(amountSol) {
@@ -243,23 +415,30 @@
 
   // Step 3: under the limit, one passkey signature passes.
   $('smallBtn').addEventListener('click', async function () {
-    var btn = this; btn.disabled = true;
+    var btn = this; btn.disabled = true; clearErr('e3');
     try {
       if (SMALL > CONFIG.thresholdSol) throw new Error('Small amount is above the limit.');
-      var ok = await signTransfer(SMALL);
-      if (!ok) throw new Error('Signature did not verify.');
-      done('s3'); show('r3', 'ok', 'Approved with one fingerprint.', ' ' + SMALL + ' SOL is under your ' + CONFIG.thresholdSol + ' SOL limit, and your P-256 signature checked out. Simulated: nothing was sent.');
-      unlock('s5');
+      if (!(await signTransfer(SMALL))) throw new Error('Signature did not verify.');
+      $('slot3').classList.add('on');
+      var ok = $('ok3'); ok.lastChild.textContent = 'Approved. Your P-256 signature checked out. Simulated: nothing was sent.'; ok.classList.add('show');
+      btn.style.display = 'none';
+      setTimeout(function () { summary(3, SMALL + ' SOL approved'); go(4); }, 1400);
     } catch (e) {
-      show('r3', 'err', 'Not signed.', ' ' + (e && e.name === 'NotAllowedError' ? 'You cancelled the prompt.' : (e.message || e)));
-    } finally { btn.disabled = false; }
+      err('e3', 'Not signed. ' + cancelled(e)); btn.disabled = false;
+    }
   });
 
-  // Step 4: over the limit, the policy refuses one key.
-  $('bigBtn').addEventListener('click', function () {
-    if (BIG > CONFIG.thresholdSol) {
-      done('s4'); unlock('s5');
-      show('r4', 'warn', 'Blocked: needs your 2nd device.', ' ' + BIG + ' SOL is over your ' + CONFIG.thresholdSol + ' SOL limit, so one fingerprint is not enough. In the app, your second device approves it in the Web Vault. Simulated: nothing was sent.');
+  // Step 4: the phone really signs, then the limit refuses a single key.
+  $('bigBtn').addEventListener('click', async function () {
+    var btn = this; btn.disabled = true; clearErr('e4');
+    try {
+      if (!(await signTransfer(BIG))) throw new Error('Signature did not verify.');
+      if (BIG <= CONFIG.thresholdSol) throw new Error('Big amount is under the limit.');
+      $('slot4a').classList.add('on'); $('slot4b').classList.add('wait');
+      btn.style.display = 'none'; $('blocked').classList.add('show');
+      setTimeout(function () { summary(4, 'Blocked at 1 of 2'); go(5); $('s4').classList.add('keep'); }, 1800);
+    } catch (e) {
+      err('e4', 'Not signed. ' + cancelled(e)); btn.disabled = false;
     }
   });
 })();
